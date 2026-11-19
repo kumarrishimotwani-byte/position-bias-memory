@@ -96,3 +96,16 @@ learners (rejected: real click logs never show it).
 table. Fix any mismatch before this entry is Accepted.
 - Impact: contracts/, stubs/, tests/, experiments/components.yaml; all members.
 - Commit:
+
+### D-007: Seeded map and recurring hazard masks
+- Date: 2026-11-19
+- By: Member 1 and agent
+- Status: Accepted
+- Context: Compare rover observations as recurring conditions change.
+- Decision: Keep one seeded four-terrain grid, with rocks impassable. Clear
+  conditions activate sand hazards, dust storms activate sand and slope
+  hazards, and winter activates slope hazards. Apply one regime per episode
+  and cycle through configurable blocks of episodes.
+- Alternatives: Redraw the map at each shift or change the regime mid-drive.
+- Impact: Simulator geometry, episode labels, and poster replay.
+- Commit: Recorded in Git by the D-007 commit message.
