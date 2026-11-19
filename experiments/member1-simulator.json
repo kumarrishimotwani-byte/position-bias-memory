@@ -1,0 +1,10 @@
+{
+  "seed": 469,
+  "width": 14,
+  "height": 10,
+  "episode_count": 144,
+  "max_steps": 48,
+  "exploration_rate": 0.15,
+  "regime_block_size": 12,
+  "regimes": ["clear", "dust_storm", "winter"]
+}

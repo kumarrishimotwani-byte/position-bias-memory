@@ -109,3 +109,16 @@ table. Fix any mismatch before this entry is Accepted.
 - Alternatives: Redraw the map at each shift or change the regime mid-drive.
 - Impact: Simulator geometry, episode labels, and poster replay.
 - Commit: Recorded in Git by the D-007 commit message.
+
+### D-008: Episode observations and rover policy
+- Date: 2026-11-19
+- By: Member 1 and agent
+- Status: Accepted
+- Context: Member 2 needs labeled trajectories through the shared Episode contract.
+- Decision: Store x, y, a categorical terrain code, and an active-hazard
+  flag in the state vector. Store dx and dy in each action. Generate a
+  shortest-path drive with seeded exploration and save using the shared NPZ
+  writer. The default config generates 144 episodes across three regimes.
+- Alternatives: A random walk or a larger dataset.
+- Impact: Member 2 can load the dataset directly. The shared contract is unchanged.
+- Commit: Recorded in Git by the D-008 commit message.
