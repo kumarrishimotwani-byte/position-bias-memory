@@ -160,3 +160,18 @@ table. Fix any mismatch before this entry is Accepted.
 - Alternatives: Use different terrains for each illustrated regime.
 - Impact: Member 1 poster visual and simulator methods handoff.
 - Commit: Recorded in Git by the D-011 commit message.
+
+### D-012: RQ3 design and output provenance
+- Date: 2026-11-19
+- By: Member 1 and agent
+- Status: Accepted
+- Context: RQ3 needs an experiment grid now and a real integrated backend
+  before it can produce a research result.
+- Decision: Pair seeds across naive and oracle rankings, sweep cutoff,
+  examination decay, and regime schedule, and report the paired
+  prediction-error gap. Keep a separate, visibly labeled stub check.
+  The real run requires an explicit adapter and real provenance.
+- Alternatives: Change one factor at a time or use one run configuration for
+  both the test and integrated pathways.
+- Impact: Steps 9 to 11, including the RQ3 plot and paper results paragraph.
+- Commit: Recorded in Git by the D-012 commit message.
