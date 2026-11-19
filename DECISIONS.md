@@ -137,3 +137,15 @@ table. Fix any mismatch before this entry is Accepted.
   hazardous cells.
 - Impact: Dataset tables, the rank-frequency figure, and the task-success scorer.
 - Commit: Recorded in Git by the D-009 commit message.
+
+### D-010: Poster replay and panel configuration
+- Date: 2026-11-19
+- By: Member 1 and agent
+- Status: Accepted
+- Context: The three teammate panels need the same rover frame during replay.
+- Decision: Keep the scaffold's Matplotlib render(frame_state, ax) signature.
+  Resolve renderer roles from the shared YAML and export a self-contained HTML
+  replay. Allow real feedback data to be supplied per frame and label stub panels.
+- Alternatives: A live server or an animation that requires a video encoder.
+- Impact: The three existing stub modules and future teammate panels can plug in.
+- Commit: Recorded in Git by the D-010 commit message.
