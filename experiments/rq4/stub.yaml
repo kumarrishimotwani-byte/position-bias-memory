@@ -1,0 +1,24 @@
+# RQ4: which bias is the culprit, exposure (position) bias or noisy self-grading?
+# 2 x 2 design: exposure bias off/on (eta 0 vs 1) x self-grading off/on.
+# STUB components -> outputs are prefixed stub_ and are a workflow check only.
+# Real run: copy to real.yaml, point `overrides` / components.yaml at the
+# real memories, oracle, feedback loop and learners, then rerun.
+name: rq4
+rq: rq4
+title: "RQ4: exposure bias vs self-grading (NDCG@5)"
+seeds: [0, 1, 2, 3, 4]
+memories: {n_memories: 200, n_queries: 20}
+feedback: {n_rounds: 60, k: 10, exposure_model: pbm, eta: 1.0, rank_noise: 1.0, swap_prob: 0.1}
+checkpoints: [4, 14, 29, 59]
+metrics_k: 5
+methods: [naive, pbm, cascade, lucid, oracle]
+verifier: {noise: 0.05, n_verify: 10}
+conditions:
+  no_bias:        {feedback: {eta: 0.0}}
+  exposure_only:  {feedback: {eta: 1.0}}
+  selfgrade_only: {feedback: {eta: 0.0}, self_grading: {leniency: 0.4}}
+  both:           {feedback: {eta: 1.0}, self_grading: {leniency: 0.4}}
+  # Added after the first workflow check (D-019): uniform leniency is
+  # order-preserving, so also test a grader that favours familiar memories.
+  selfgrade_reinforced_only: {feedback: {eta: 0.0}, self_grading: {leniency: 0.4, reinforce: 1.0}}
+  both_reinforced:           {feedback: {eta: 1.0}, self_grading: {leniency: 0.4, reinforce: 1.0}}

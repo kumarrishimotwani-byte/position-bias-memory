@@ -215,3 +215,20 @@ table. Fix any mismatch before this entry is Accepted.
 - Impact: evaluation/runner.py, plots.py, rq3_adapter.py; experiments/rq4/;
   Member 1 RQ3 integration.
 - Commit:
+
+### D-019: RQ4 design additions after the stub workflow check
+- Date: 2026-11-20
+- By: Member 4 and agent (step 10)
+- Status: Proposed
+- Context: the first 2 x 2 stub run showed that uniform leniency is
+  order-preserving (CTR -> l + (1-l) rel), so it barely changes rankings, and
+  that Kendall tau over all memories is dominated by ties among never-shown
+  memories.
+- Decision: keep the 2 x 2 design and add two conditions with a
+  familiarity-reinforced grader (reinforce = 1.0, D-015). Report all six.
+  Add `custom:kendall_tau_shown` (tau over the memories shown for each
+  query) next to the all-memory tau. Nothing was removed or re-tuned.
+- Alternatives: change leniency until self-grading "matters" (rejected:
+  tuning toward a result).
+- Impact: experiments/rq4/stub.yaml, evaluation/metrics.py, evaluation/rq4.py.
+- Commit:

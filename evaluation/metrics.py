@@ -104,6 +104,28 @@ def _check_aligned(estimate: EstimatedUtility, oracle: OracleUtility) -> None:
         raise ValueError("estimate and oracle must use the same query and memory id order")
 
 
+def mean_kendall_tau_shown(estimate: EstimatedUtility, oracle: OracleUtility,
+                           log: FeedbackLog) -> float:
+    """Kendall tau-b per query over only the memories shown for that query.
+
+    The all-memory tau is dominated by ties among never-shown memories when the
+    log only ever shows a top-k (RQ4 workflow check, D-019); this variant
+    measures ordering quality where the learner actually has evidence.
+    """
+    _check_aligned(estimate, oracle)
+    mpos = {int(m): j for j, m in enumerate(oracle.memory_ids)}
+    taus = []
+    for i, q in enumerate(oracle.query_ids):
+        cols = sorted({mpos[int(m)] for m in log.memory_id[log.query_id == q]})
+        if len(cols) < 2:
+            continue
+        s = _estimate_scores(estimate, i)[cols]
+        floor = s[np.isfinite(s)].min() - 1 if np.isfinite(s).any() else 0.0
+        taus.append(kendall_tau(np.where(np.isfinite(s), s, floor), oracle.utility[i, cols]))
+    taus = [t for t in taus if not np.isnan(t)]
+    return float(np.mean(taus)) if taus else float("nan")
+
+
 # ---------------------------------------------------------------- loop severity
 def retrieval_counts(log: FeedbackLog, memory_ids: np.ndarray) -> np.ndarray:
     """How many times each memory was shown (retrieved into the top-k); zeros included."""
@@ -165,6 +187,7 @@ def compute_metrics(estimate: EstimatedUtility, oracle: OracleUtility, k: int = 
         values["share_examined"] = share_examined(log, len(oracle.memory_ids))
         values["gini_retrieval"] = gini(counts)
         values["zipf_exponent"] = zipf_exponent(counts)
+        values["custom:kendall_tau_shown"] = mean_kendall_tau_shown(estimate, oracle, log)
         sources.add(log.source)
     values = {name: v for name, v in values.items() if not np.isnan(v)}
     return MetricsRecord(method=estimate.method, round=estimate.round, k=k, values=values,
