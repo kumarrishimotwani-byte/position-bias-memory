@@ -27,7 +27,7 @@ def make_synthetic_feedback(oracle: OracleUtility, n_rounds: int = 50, k: int = 
                             exposure_model: str = "pbm", eta: float = 1.0,
                             rank_noise: float = 0.3, swap_prob: float = 0.1,
                             seed: int = 0) -> FeedbackLog:
-    rng = np.random.default_rng(seed)
+    rng = np.random.default_rng([seed, 6])  # salted: independent of other stubs
     u = oracle.utility
     rel = np.clip((u - u.min()) / (u.max() - u.min() + 1e-12), 0, 1)  # click prob if examined
     gamma = pbm_gamma(k, eta)

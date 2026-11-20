@@ -145,3 +145,17 @@ def test_feedback_k1_with_swaps(oracle):
     log.validate()
     assert len(log) == 5 * len(oracle.query_ids)  # one impression per query per round
     assert np.all(log.rank == 1) and not log.swapped.any()
+
+
+def test_stub_random_streams_are_independent():
+    """Regression: oracle noise and the feedback ranker must not share a stream.
+
+    With the same seed, an unsalted default_rng(seed) in both stubs made a
+    'random' ranker (huge rank_noise) pick exactly the memories with the
+    largest oracle noise, so every shown memory looked useful.
+    """
+    ms = make_synthetic_memories(n_memories=80, n_queries=10, seed=0)
+    o = make_synthetic_oracle(ms, seed=0)
+    log = make_synthetic_feedback(o, n_rounds=1, k=20, rank_noise=1e4, swap_prob=0.0, seed=0)
+    shown_u = np.array([o.value(int(q), int(m)) for q, m in zip(log.query_id, log.memory_id)])
+    assert np.mean(shown_u <= 0) > 0.1  # about 30% of all utilities are <= 0
