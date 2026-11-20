@@ -115,3 +115,29 @@ table. Fix any mismatch before this entry is Accepted.
   counting examinations instead of retrievals for Gini.
 - Impact: evaluation/metrics.py; every RQ figure.
 - Commit:
+
+### D-014: Cascade estimator and reference naive/PBM learners
+- Date: 2026-11-20
+- By: Member 4 and agent (step 3)
+- Status: Proposed
+- Context: the Cascade learner needs comparison partners, and RQ4 needs
+  naive and PBM estimates before Member 3's steps 6 and 7 land.
+- Decision: the Cascade learner infers examination from clicks with
+  E(1) = 1 and E(i+1) = E(i)(1 - C(i)) per (round, query) session, and
+  estimates alpha = clicks on examined impressions / inferred examinations.
+  Clicks after the first one in a session are ignored, as the model says.
+  `evaluation/reference_learners.py` holds stand-in naive (CTR) and PBM
+  (clicks / sum of gamma(rank)) learners. PBM is given the TRUE simulator
+  gamma, so it is a best case. They are replaced by Member 3's learners
+  through the runner config.
+- Alternatives: the DBN click model; putting the stand-ins in stubs/
+  (rejected: stubs/ changes need all four members).
+- Observed (stub data, unverified on real data): Cascade estimates are far
+  closer to the true attractiveness than naive CTR. On Kendall tau, though,
+  naive can beat Cascade when the logging ranker is already good, because
+  naive's position penalty then mirrors true relevance. With an
+  uninformative logging ranker, Cascade wins clearly. RQ2 and RQ4 should
+  report both ranking and calibration metrics.
+- Impact: evaluation/cascade.py, evaluation/reference_learners.py; Member 3
+  (RQ2 comparison).
+- Commit:
