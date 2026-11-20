@@ -96,3 +96,22 @@ learners (rejected: real click logs never show it).
 table. Fix any mismatch before this entry is Accepted.
 - Impact: contracts/, stubs/, tests/, experiments/components.yaml; all members.
 - Commit:
+
+### D-013: Metric definitions
+- Date: 2026-11-20
+- By: Member 4 and agent (step 2)
+- Status: Proposed
+- Context: NDCG, Kendall tau and the loop metrics each have several common
+  variants, and graded oracle utility can be negative.
+- Decision: NDCG@k uses linear gain = oracle utility clipped at 0 and the
+  log2(i+1) discount; queries with no positive utility are skipped (NDCG is
+  undefined there). Kendall tau is tau-b over all memories for each query,
+  with memories that have no estimate tied below every estimated one.
+  Gini and the Zipf exponent use retrieval counts (times shown in the
+  top-k), including zeros for Gini; Zipf is a least-squares log-log fit over
+  memories shown at least once. share_examined reads the log's hidden
+  `examined` column, which is allowed for evaluation but not for learners.
+- Alternatives: exponential gain 2^u - 1; tau over observed memories only;
+  counting examinations instead of retrievals for Gini.
+- Impact: evaluation/metrics.py; every RQ figure.
+- Commit:
