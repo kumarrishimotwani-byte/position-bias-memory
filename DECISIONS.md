@@ -141,3 +141,19 @@ table. Fix any mismatch before this entry is Accepted.
 - Impact: evaluation/cascade.py, evaluation/reference_learners.py; Member 3
   (RQ2 comparison).
 - Commit:
+
+### D-015: Self-grading noise model
+- Date: 2026-11-20
+- By: Member 4 and agent (step 4)
+- Status: Proposed
+- Context: RQ4 needs self-grading bias that can be switched on and off
+  independently of exposure bias.
+- Decision: corrupt clicks only on examined rows. Leniency flips an
+  examined non-click to a click (false "helped"), harshness flips a click
+  to a non-click, and an optional reinforce term raises leniency with
+  log(1 + prior retrievals) of the memory, a grader that trusts familiar
+  memories. Exposure bias stays controlled by the examination model (eta).
+- Alternatives: noise on unexamined rows too (rejected: it breaks the
+  Feedback contract); utility-dependent grader noise.
+- Impact: evaluation/bias_injection.py; RQ4.
+- Commit:
