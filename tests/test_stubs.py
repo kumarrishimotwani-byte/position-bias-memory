@@ -137,3 +137,11 @@ def test_panels_render(panel):
 def test_components_yaml_loads():
     comps = load_components("experiments/components.yaml")
     assert comps["retriever"] is RandomRetriever
+
+
+def test_feedback_k1_with_swaps(oracle):
+    """Regression (PR #1 review): k=1 with swaps enabled must not crash."""
+    log = make_synthetic_feedback(oracle, n_rounds=5, k=1, swap_prob=1.0, seed=0)
+    log.validate()
+    assert len(log) == 5 * len(oracle.query_ids)  # one impression per query per round
+    assert np.all(log.rank == 1) and not log.swapped.any()

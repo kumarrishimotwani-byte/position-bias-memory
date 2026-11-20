@@ -40,7 +40,7 @@ def make_synthetic_feedback(oracle: OracleUtility, n_rounds: int = 50, k: int = 
         for qi, qid in enumerate(oracle.query_ids):
             order = top[qi].copy()
             swapped = np.zeros(k, dtype=bool)
-            if rng.random() < swap_prob:
+            if k >= 2 and rng.random() < swap_prob:  # a swap needs two ranks
                 a, b = rng.choice(k, size=2, replace=False)
                 order[[a, b]] = order[[b, a]]
                 swapped[[a, b]] = True
