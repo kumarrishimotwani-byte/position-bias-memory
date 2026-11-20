@@ -157,3 +157,35 @@ table. Fix any mismatch before this entry is Accepted.
   Feedback contract); utility-dependent grader noise.
 - Impact: evaluation/bias_injection.py; RQ4.
 - Commit:
+
+### D-016: LUCID-style verifier baseline
+- Date: 2026-11-20
+- By: Member 4 and agent (step 5)
+- Status: Proposed
+- Context: the proposal lists a verifier-based demotion "in the spirit of
+  LUCID" as a baseline; it needs an independent signal, not clicks.
+- Decision: for each query, verify the n_verify highest-estimated memories
+  with verify(query_id, memory_id) -> bool, and multiply a failed memory's
+  value by `demotion` (default 0). In experiments the verifier is a noisy
+  check of oracle utility > 0; at integration it becomes Member 2's
+  prediction-error test (error without the memory > error with it).
+- Alternatives: verifying a random sample; re-weighting instead of demoting.
+- Observed (stub data): with lenient grading (0.6), the verifier raises
+  NDCG@5 from 0.535 to 0.578 (rank_noise 1.0) and from 0.287 to 0.371
+  (random ranker). It changes nothing when the logging ranker shows only
+  useful memories.
+- Impact: evaluation/verifier.py; RQ2/RQ4 baselines.
+- Commit:
+
+### D-017: Independent random streams in stubs
+- Date: 2026-11-20
+- By: Member 4 and agent
+- Status: Proposed (stubs/ change; needs all four members)
+- Context: stubs seeded with the same `seed` drew identical random numbers,
+  so the feedback stub's ranking noise equalled the oracle stub's utility
+  noise. A "random" ranker then picked exactly the luckiest memories.
+- Decision: each stub salts its generator, default_rng([seed, salt]), with
+  a distinct salt; there is a regression test in tests/test_stubs.py. Stub
+  outputs for a given seed change; real components are unaffected.
+- Impact: stubs/*; Member 1's RQ3 stub check numbers will shift slightly.
+- Commit: on branch m4/step-01-skeleton
