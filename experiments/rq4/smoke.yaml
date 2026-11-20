@@ -1,0 +1,14 @@
+# Tiny config used by evaluation/test_runner.py (fast). Not a result.
+name: smoke
+rq: rq4
+title: Runner smoke test
+seeds: [0, 1]
+memories: {n_memories: 40, n_queries: 5}
+feedback: {n_rounds: 12, k: 5, exposure_model: pbm, eta: 1.0, rank_noise: 1.0, swap_prob: 0.1}
+checkpoints: [3, 11]
+metrics_k: 5
+methods: [naive, pbm, cascade, lucid, oracle]
+verifier: {noise: 0.05, n_verify: 5}
+conditions:
+  clean: {}
+  lenient: {self_grading: {leniency: 0.5}}

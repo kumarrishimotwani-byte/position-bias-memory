@@ -189,3 +189,29 @@ table. Fix any mismatch before this entry is Accepted.
   outputs for a given seed change; real components are unaffected.
 - Impact: stubs/*; Member 1's RQ3 stub check numbers will shift slightly.
 - Commit: on branch m4/step-01-skeleton
+
+### D-018: Experiment runner, plot style and RQ3 adapter
+- Date: 2026-11-20
+- By: Member 4 and agent (step 6)
+- Status: Proposed
+- Context: every RQ must regenerate from a config with fixed seeds, in one
+  figure style, and Member 1's RQ3 sweep needs a backend(case, episodes).
+- Decision:
+  - `python -m evaluation.runner --config experiments/<rq>/<name>.yaml`
+    runs memories -> oracle -> feedback -> optional self-grading ->
+    learners -> metrics at checkpoint rounds. It writes
+    `experiments/<rq>/results/[stub_]<name>_metrics.csv` and a figure.
+  - Components come from experiments/components.yaml plus per-config
+    `overrides`; naive and PBM default to the D-014 stand-ins. Output is
+    prefixed `stub_` and the figure title says STUB whenever a stub is used.
+  - Plots use one fixed colour, marker and line style per method, validated
+    for colour-vision deficiency. Every line gets a direct end label and a
+    marker, since two colours are low contrast; there are never dual axes.
+  - `evaluation.rq3_adapter:rq3_backend` implements Member 1's backend
+    contract and labels its records "stub" while any role is a stub, so
+    Member 1's sweep refuses it for a real run.
+- Alternatives: notebook-only experiments (not reproducible); Hydra configs
+  (extra dependency).
+- Impact: evaluation/runner.py, plots.py, rq3_adapter.py; experiments/rq4/;
+  Member 1 RQ3 integration.
+- Commit:
