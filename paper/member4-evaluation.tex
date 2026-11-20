@@ -1,0 +1,14 @@
+\subsection{Evaluation, corrections and bias injection}
+\label{sec:evaluation}
+
+\paragraph{Ranking metrics.} The oracle utility $u(q,m)$, the drop in the world model's prediction error when memory $m$ is added for query $q$, serves as graded relevance. NDCG@$k$ uses gain $\max(u,0)$ with the discount $1/\log_2(i+1)$ and is normalised by the oracle ranking~\cite{jarvelin2002cumulated}. Queries where no memory has positive utility are skipped. Kendall's $\tau_b$~\cite{kendall1938new} compares each learner's full ordering with the oracle's; memories with no estimate tie below all estimated ones.
+
+\paragraph{Loop severity.} From the feedback log we report the share of memories ever examined, the Gini coefficient of retrieval counts (0 when retrieval is equal; $(n-1)/n$ when one memory takes everything), and the Zipf exponent $s$ from a least-squares fit of $\log f(r) = c - s \log r$, where $f(r)$ is the retrieval count of the $r$-th most retrieved memory.
+
+\paragraph{Cascade correction.} Under the Cascade model~\cite{craswell2008position} the agent reads the ranking top-down and stops at the first helpful memory. Within one session, examination is inferred from clicks alone as $E(1)=1$ and $E(i+1)=E(i)\,(1-C(i))$, and attractiveness is estimated as $\hat\alpha(q,m)=\sum C\,E / \sum E$ over the impressions of $m$. A memory below the first click is therefore not penalised for the click it could not receive. We compare it with naive click-through rate and the PBM propensity estimate $\sum C / \sum \gamma_{\mathrm{rank}}$~\cite{joachims2017unbiased}.
+
+\paragraph{Bias injection.} To separate exposure bias from self-grading bias (RQ4), we vary them independently. Exposure bias is set by the examination decay $\eta$ in $\gamma_i = i^{-\eta}$ ($\eta=0$ removes it). Self-grading noise flips examined, unhelpful memories to ``helpful'' with probability $\ell$ (leniency), optionally growing with $\log(1+\text{prior retrievals})$ to model a grader that trusts familiar memories~\cite{asadolahi2026inflation}. Unexamined memories are never altered.
+
+\paragraph{Verifier baseline.} In the spirit of LUCID~\cite{asadolahi2026inflation}, a verifier checks each query's top-credited memories with an independent signal and zeroes the credit of those that fail. In our experiments the signal is a noisy test of $u(q,m) > 0$; at integration it is the world model's own prediction error with and without the memory.
+
+\paragraph{Protocol.} Every run is defined by a configuration file with fixed seeds. Results report the mean and standard deviation over seeds, at fixed checkpoint rounds.
