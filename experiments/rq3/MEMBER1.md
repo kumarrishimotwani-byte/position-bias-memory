@@ -28,6 +28,12 @@ each of `naive` and `oracle`, using the same prediction-error definition
 for both. Include the scorer's `task_success` metric if the downstream
 runner produces policy rollouts for each ranking.
 
+The current episode generator holds the route policy fixed across regimes.
+Shifts change the active-hazard state feature. Goal and hazard outcomes from
+these open-loop episodes describe the dataset. A task-success comparison
+between ranking methods requires rollouts in which retrieved predictions
+actually influence route choices.
+
 ```sh
 python -m sim.rq3 --config experiments/rq3/member1.yaml --output-dir data/rq3
 ```
@@ -47,3 +53,9 @@ regimes and the synthetic feedback stub does not model their timing.
 The feedback stub keeps a fixed top-`k` candidate set and the prediction
 stub sorts utility gains internally. Examination can change without
 changing the plotted prediction-error gap.
+
+To check the connection to Member 4's runner after it is available in your
+checkout, copy the stub config and set
+`backend: evaluation.rq3_adapter:rq3_backend` in the copy. Keep
+`source: stub` for that check. The real run remains pending the PR #7
+adapter fixes and the Member 2 and 3 components.
