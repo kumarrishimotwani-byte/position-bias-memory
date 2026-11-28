@@ -1,0 +1,13 @@
+# Member 3, step 1: state tokenizer and its Zipf / Heaps check (D-021).
+#   python -m retrieval.tokenizer_report --config experiments/rq2/tokenizer.yaml
+# With the stub memories this is a workflow check only, not a result.
+name: tokenizer
+seed: 0
+components: experiments/components.yaml
+memories: {n_memories: 200, n_queries: 20}
+tokenizer:
+  n_bins: 4            # quantile bins for a continuous column
+  max_categories: 8    # a column with at most this many distinct values is categorical
+  num_merges: 100      # upper limit on BPE merges
+  min_pair_count: 2    # stop when no adjacent pair occurs this often
+output_dir: experiments/rq2/results
