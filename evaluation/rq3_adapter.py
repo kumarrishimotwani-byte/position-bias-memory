@@ -9,7 +9,8 @@ pipeline for one case:
   rounds = case.rounds) -> naive learner -> top-k ranking per query
   -> prediction_error for the naive ranking and the oracle ranking.
 
-While the roles in experiments/components.yaml are stubs, the records are
+If any configured role is a stub, or any object returned along the way
+(memory set, oracle, log, estimate) says source="stub", the records are
 labelled "stub", and Member 1's sweep then refuses them for a `source: real`
 run. That is intended: a real RQ3 result needs Members 2 and 3's components.
 """
@@ -34,10 +35,16 @@ def rq3_backend(case, episodes, components: str = COMPONENTS):
     stub = any(_is_stub(roles[r]) for r in used)
 
     make_memories = load_component(roles["memories"])
-    if "episodes" in inspect.signature(make_memories).parameters:
+    params = inspect.signature(make_memories).parameters
+    takes_episodes = "episodes" in params or any(
+        p.kind is inspect.Parameter.VAR_KEYWORD for p in params.values())
+    if takes_episodes:
         memset = make_memories(episodes=episodes, seed=case.seed)
-    else:  # synthetic stub: does not read episodes
+    elif _is_stub(roles["memories"]):  # the synthetic stub does not read episodes
         memset = make_memories(seed=case.seed)
+    else:
+        raise TypeError(f"memories factory {roles['memories']} must accept the rover episodes "
+                        "(an `episodes` parameter) to be used for RQ3")
     oracle = load_component(roles["oracle"])(memset, seed=case.seed)
     log = load_component(roles["feedback"])(
         oracle, seed=case.seed, n_rounds=case.rounds, k=case.k,
@@ -54,6 +61,9 @@ def rq3_backend(case, episodes, components: str = COMPONENTS):
             kwargs = {"oracle": oracle} if takes_oracle else {}
             errors[method].append(pred(q, ranking, case.k, **kwargs))
 
+    # provenance from what actually came back, not only from module names
+    objects = (memset, oracle, log, naive)
+    stub = stub or any(getattr(o, "source", "stub") != "real" for o in objects)
     source = "stub" if stub else "real"
     return [case.record(m, {"prediction_error": float(np.mean(e))}, source=source)
             for m, e in errors.items()]

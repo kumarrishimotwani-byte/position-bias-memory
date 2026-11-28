@@ -170,11 +170,23 @@ def zipf_exponent(counts: np.ndarray) -> float:
     return float(-slope)
 
 
+def log_upto_round(log: FeedbackLog, r: int) -> FeedbackLog:
+    """The part of the log from rounds 0..r (inclusive)."""
+    keep = log.round <= r
+    cols = ("round", "query_id", "rank", "memory_id", "examined", "click", "swapped")
+    return FeedbackLog(**{c: getattr(log, c)[keep] for c in cols},
+                       exposure_model=log.exposure_model, retriever=log.retriever,
+                       source=log.source)
+
+
 # ---------------------------------------------------------------- bundle
 def compute_metrics(estimate: EstimatedUtility, oracle: OracleUtility, k: int = 10,
                     seed: int = 0, log: FeedbackLog | None = None,
                     config: str = "") -> MetricsRecord:
     """All metrics for one method after one round. Loop metrics need the log.
+
+    If estimate.round >= 0 the loop metrics use only rounds <= estimate.round,
+    so a checkpoint is never scored with feedback from later rounds.
 
     Same call shape as stubs.metrics.compute_metrics, so it swaps in through
     experiments/components.yaml. The record is labelled "stub" if any input is.
@@ -183,6 +195,8 @@ def compute_metrics(estimate: EstimatedUtility, oracle: OracleUtility, k: int = 
               "kendall_tau": mean_kendall_tau(estimate, oracle)}
     sources = {estimate.source, oracle.source}
     if log is not None:
+        if estimate.round >= 0:  # a checkpoint estimate is scored on the log up to that round
+            log = log_upto_round(log, estimate.round)
         counts = retrieval_counts(log, oracle.memory_ids)
         values["share_examined"] = share_examined(log, len(oracle.memory_ids))
         values["gini_retrieval"] = gini(counts)

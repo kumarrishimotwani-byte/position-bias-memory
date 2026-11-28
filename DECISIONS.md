@@ -214,7 +214,6 @@ table. Fix any mismatch before this entry is Accepted.
   (extra dependency).
 - Impact: evaluation/runner.py, plots.py, rq3_adapter.py; experiments/rq4/;
   Member 1 RQ3 integration.
-- Commit:
 
 ### D-019: RQ4 design additions after the stub workflow check
 - Date: 2026-11-20
@@ -231,4 +230,31 @@ table. Fix any mismatch before this entry is Accepted.
 - Alternatives: change leniency until self-grading "matters" (rejected:
   tuning toward a result).
 - Impact: experiments/rq4/stub.yaml, evaluation/metrics.py, evaluation/rq4.py.
+- Commit:
+
+### D-020: Review fixes to evaluation interfaces (PRs #6–#9)
+- Date: 2026-11-28
+- By: Member 4 and agent
+- Status: Proposed
+- Context: Member 1's and Member 2's reviews found checkpoint leakage,
+  provenance gaps, a signed-demotion bug, learner-config overrides, a
+  non-portable temp path and an early-frame panel bug.
+- Decision:
+  - compute_metrics scores loop metrics on rounds <= estimate.round when
+    estimate.round >= 0.
+  - The D-014 stand-in learners always label estimates "stub".
+  - Provenance is derived from every object a run uses, not only module
+    names: the RQ3 adapter checks the memory set, oracle, log and estimates
+    it gets back, and RQ4 labels each damage row from both sides of the
+    comparison.
+  - The RQ3 adapter passes episodes to any non-stub memories factory, and
+    a non-stub factory that cannot take them is an error.
+  - Reference learners are defaults only; configured learners are not
+    overwritten, and the true gamma goes only to the reference PBM.
+  - Verifier demotion uses v - (1 - demotion)|v|, which equals v * demotion
+    for v >= 0 and never raises a negative score.
+  - The panel uses the OS temp directory and stays empty before the first
+    checkpoint.
+- Impact: evaluation/metrics.py, reference_learners.py, runner.py,
+  rq3_adapter.py, verifier.py, panel.py, rq4.py; D-014, D-016, D-018, D-019.
 - Commit:

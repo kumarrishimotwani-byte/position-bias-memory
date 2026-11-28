@@ -15,6 +15,7 @@ config). Expected call shapes, which the real components must match:
   oracle(memset, seed=...)                             -> OracleUtility
   feedback(oracle, seed=..., **feedback settings)      -> FeedbackLog
   learner(log, query_ids, memory_ids, upto_round=...)  -> EstimatedUtility
+(only the reference PBM stand-in also receives the true simulator gamma)
 Outputs are written to experiments/<rq>/results/, prefixed `stub_` whenever
 any component is a stub (AGENTS.md: label stub outputs).
 """
@@ -59,7 +60,8 @@ def load_config(path: str) -> dict:
 def resolve_roles(cfg: dict) -> dict[str, str]:
     with open(cfg["components"]) as f:
         roles = yaml.safe_load(f)
-    roles.update({"learner_" + k: v for k, v in DEFAULT_LEARNERS.items()})
+    for k, v in DEFAULT_LEARNERS.items():  # defaults only: a configured learner wins
+        roles.setdefault("learner_" + k, v)
     roles.update(cfg.get("overrides", {}))
     return roles
 
@@ -91,8 +93,12 @@ def run_condition(cfg: dict, roles: dict, condition: str, seed: int) -> list[Met
     learners = {
         "naive": lambda r: load_component(roles["learner_naive"])(
             log, oracle.query_ids, oracle.memory_ids, upto_round=r),
-        "pbm": lambda r: load_component(roles["learner_pbm"])(
-            log, oracle.query_ids, oracle.memory_ids, gamma=gamma, upto_round=r),
+        "pbm": lambda r: (
+            load_component(roles["learner_pbm"])(log, oracle.query_ids, oracle.memory_ids,
+                                                 gamma=gamma, upto_round=r)
+            if roles["learner_pbm"] == DEFAULT_LEARNERS["pbm"]  # only the stand-in gets true gamma
+            else load_component(roles["learner_pbm"])(log, oracle.query_ids, oracle.memory_ids,
+                                                      upto_round=r)),
         "cascade": lambda r: cascade_learner(log, oracle.query_ids, oracle.memory_ids,
                                              upto_round=r),
         "oracle": lambda r: _oracle_estimate(oracle, r),
@@ -103,7 +109,8 @@ def run_condition(cfg: dict, roles: dict, condition: str, seed: int) -> list[Met
                                                n_verify=vcfg.get("n_verify", 5),
                                                demotion=vcfg.get("demotion", 0.0))
 
-    stub = any(_is_stub(roles[r]) for r in ("memories", "oracle", "feedback"))
+    stub = (any(_is_stub(roles[r]) for r in ("memories", "oracle", "feedback"))
+            or "stub" in {memset.source, oracle.source, log.source})  # objects, not just names
     records = []
     for r in c.get("checkpoints", [int(log.round.max())]):
         sub = log if r is None else _truncate(log, r)

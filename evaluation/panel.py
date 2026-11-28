@@ -14,6 +14,7 @@ Both metrics live on [0, 1], so one shared y-axis is honest (no dual axes).
 """
 from __future__ import annotations
 
+import tempfile
 from functools import lru_cache
 
 from contracts import load_records
@@ -25,7 +26,8 @@ PANEL_CONFIG = "experiments/rq4/panel.yaml"
 @lru_cache(maxsize=1)
 def _stub_records():
     from evaluation.runner import run
-    records, _ = run(PANEL_CONFIG, out_dir="/tmp/m4_panel", plot=False)
+    out_dir = tempfile.mkdtemp(prefix="m4_panel_")  # portable: works on Windows too
+    records, _ = run(PANEL_CONFIG, out_dir=out_dir, plot=False)
     return tuple(records)
 
 
@@ -43,7 +45,7 @@ def render(frame_state: dict, ax, method: str = "naive") -> None:
     by_round = {}
     for r in records:  # average over seeds per round
         by_round.setdefault(r.round, []).append(r.values)
-    rounds = sorted(x for x in by_round if x <= max(rnd, min(by_round, default=0)))
+    rounds = sorted(x for x in by_round if x <= rnd)  # empty until the first checkpoint
     ax.clear()
     style_axes(ax)
     colour, marker, _ = style_for(method)
@@ -63,3 +65,6 @@ def render(frame_state: dict, ax, method: str = "naive") -> None:
     stub = any(r.source == "stub" for r in records) or not records
     ax.set_title(f"Live metrics ({method})" + (" [STUB DATA]" if stub else ""),
                  fontsize=8, color=INK, loc="left")
+    if not rounds:
+        ax.text(0.5, 0.5, "waiting for the first checkpoint", transform=ax.transAxes,
+                ha="center", va="center", fontsize=7, color=INK2)
