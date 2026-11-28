@@ -1,0 +1,24 @@
+{
+  "source": "real",
+  "memories": 446,
+  "merges_learned": 100,
+  "tokens": 4529,
+  "token_vocabulary": 120,
+  "index_term_vocabulary": 135,
+  "query_terms_found_in_memories": 1.0,
+  "zipf": {
+    "s": 0.6995164443834759,
+    "C": 420.4965087077417,
+    "r2": 0.838825051425805
+  },
+  "heaps": {
+    "beta": 0.5762741854517294,
+    "K": 1.6704279924270282,
+    "r2": 0.9729450353529331
+  },
+  "episodes": 144,
+  "queries": 253,
+  "windows": "cut by Member 3 for this check; not Member 2's memories",
+  "distinct_positions": 118,
+  "distinct_position_symbols": 118
+}

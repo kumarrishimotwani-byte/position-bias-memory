@@ -61,7 +61,13 @@ a PageRank graph retriever as an optional stretch.
 ### D-006: Field-level contract definitions and stub set
 - Date: 2026-11-11
 - By: Member 4 and agent (step 1)
-- Status: Accepted (2026-11-28, after #1 merged; requested in the team update)
+- Status: Accepted (2026-11-28)
+- Acceptance: requested in the team handoff of 2026-11-28 ("Member 4: mark
+  D-006 Accepted"; see issue #26) and proposed in #25. The team chose to
+  proceed while the field-by-field Task Tracker check remains unrecorded.
+  Member 1 approved #1 after it merged:
+  https://github.com/kumarrishimotwani-byte/position-bias-memory/pull/1#pullrequestreview-6097910568
+  (reviewed head `2bdf37e`; merged into main as `43d7960`).
 - Context: the guidelines name the seven contracts but not their fields.
 Step 1 had to choose field names, types and file formats so stubs could run.
 - Decision:
@@ -92,10 +98,10 @@ Step 1 had to choose field names, types and file formats so stubs could run.
 - Alternatives: pydantic models (extra dependency); a sparse oracle table
 (only needed if the memory store gets large); exposing examination to
 learners (rejected: real click logs never show it).
-- Unverified: no field-by-field comparison with the Task Tracker table was
-recorded before acceptance. Any mismatch found later needs a new entry.
+- Unverified: no field-by-field comparison with the Task Tracker table has
+  been recorded. Any mismatch found later needs a new entry.
 - Impact: contracts/, stubs/, tests/, experiments/components.yaml; all members.
-- Commit: 43d7960 (merge of #1)
+- Commit: `2bdf37e` (head approved by Member 1); merge `43d7960`
 
 ### D-007: Seeded map and recurring hazard masks
 - Date: 2026-11-19
@@ -511,4 +517,26 @@ recorded before acceptance. Any mismatch found later needs a new entry.
   - eta, n0, weight and min_best must be finite.
 - Alternatives: keep the error and make every caller filter such slices.
 - Impact: retrieval/exposure.py, loop.py. Earlier configs give the same output.
+- Commit:
+
+### D-035: Step 9 integration of retrieval with the components on main
+- Date: 2026-11-28
+- By: Member 3 and agent (step 9)
+- Status: Proposed
+- Context: Members 1 and 4 have real components on main; Member 2's memories,
+  oracle and prediction error do not.
+- Decision:
+  - experiments/rq2/components.yaml names what retrieval runs with: the real
+    episodes, task scorer, metrics and Cascade learner, Member 3's retriever,
+    loop, learners and panel, and stubs for the rest. The shared components
+    file is unchanged.
+  - The tokenizer is checked on real episodes with windows cut by Member 3
+    (window 4, stride 2; every 5th episode supplies queries). These are not
+    Member 2's memories and have no embeddings.
+  - The loop is scored with Member 4's metrics twice per method: the ranking
+    it would show next, and the learner's estimates alone.
+  - Also removed from REVIEWS.md a placeholder row that the merge of PR #20
+    had brought back.
+- Alternatives: waiting for Member 2; changing experiments/components.yaml.
+- Impact: experiments/rq2/, retrieval/integration_report.py. No contract change.
 - Commit:
