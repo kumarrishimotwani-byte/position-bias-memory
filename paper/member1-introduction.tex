@@ -1,0 +1,6 @@
+\section{Introduction}
+\label{sec:introduction}
+
+A world model can consult earlier episodes to predict what happens next. If its retriever learns from the memories the model examines, rank affects which memories have an opportunity to earn credit. For instance, a rover may repeatedly see experiences with clear weather at the top of its ranking while an older dust-storm episode stays below the cutoff. When the storm returns, that episode could help prediction, yet the retriever has little feedback about it. As with clicks in search, observed feedback reflects both examination and usefulness~\cite{joachims2017unbiased}.
+
+We study this feedback loop in a seeded rover simulator with recurring terrain regimes. For each query and candidate memory, we define oracle utility as the decrease in next-state prediction error when the predictor receives that memory instead of empty context. This reference lets us compare learned rankings against the same utility judgments and evaluate their downstream consequences. We ask whether feedback learning widens the gap to oracle ranking over repeated updates, whether position-based or cascade corrections recover utility, how retrieval depth and examination decay interact with regime shifts, and how exposure bias and noisy self-grading each affect ranking quality.

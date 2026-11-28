@@ -1,0 +1,36 @@
+% Member 2: world model and oracle utility. Draft; check against the code before submission.
+\subsection{World Model and Oracle Utility}
+
+\paragraph{Memories and queries.}
+Rover drives are cut into windows of four consecutive transitions $(s_t, a_t, s_{t+1})$.
+A window is a \emph{memory}, the analogue of a document. A \emph{query} is the
+rover's current state $s$ and the action $a$ it is about to take.
+
+\paragraph{World model.}
+We use a small JEPA-style latent predictor. An encoder $f$ maps a state to a latent
+vector and a predictor $g$ estimates the latent of the next state,
+\begin{equation}
+  \hat z' = g\big(f(s), a, c(s, a, \mathcal{M})\big),
+\end{equation}
+where $c$ is an attention readout over the transitions in the retrieved set
+$\mathcal{M}$, with a null slot so that $\mathcal{M}$ may be empty. The target
+$\bar f(s')$ comes from an exponential-moving-average copy of the encoder, and a
+variance penalty discourages collapse. The readout ignores the order of memories.
+
+\paragraph{Prediction error.}
+For a ranking $R$ and cutoff $k$,
+$e(q, R, k) = \frac{1}{d}\lVert g(f(s), a, c(s,a,R_{1:k})) - \bar f(s') \rVert^2$.
+
+\paragraph{Oracle utility.}
+\begin{equation}
+  u(q, m) = e(q, \emptyset) - e(q, \{m\}).
+\end{equation}
+Positive values mean the memory helps, negative values that it misleads. They act as
+graded relevance judgments and are clipped at zero as NDCG gains. Computing them
+needs the true next state, which the simulator provides. Single-memory utilities
+need not add up for sets of memories.
+
+\paragraph{FAR-lite baseline.}
+A two-tower retriever is trained with a listwise softmax loss to rank memories by
+utility, on queries disjoint from the evaluation queries, with no bias correction.
+It is a simplified baseline, not a reimplementation of FAR.
