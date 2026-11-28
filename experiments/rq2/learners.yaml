@@ -7,6 +7,7 @@ components: experiments/components.yaml
 memories: {n_memories: 200, n_queries: 20}
 retriever: retrieval.retrievers:CosineRetriever   # supplies the prior
 exposure_models: [pbm, cascade]
-loop: {n_rounds: 50, k: 10, eta: 1.0, swap_prob: 0.1, n0: 2.0}
+loop: {n_rounds: 50, k: 10, eta: 1.0, swap_prob: 0.1, n0: 2.0,
+       rule: blend, explore_prob: 0.0, alpha_scale: table}
 pbm: {min_swapped_sessions: 20, floor: 0.05}
 output_dir: experiments/rq2/results

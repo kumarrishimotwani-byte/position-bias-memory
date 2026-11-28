@@ -34,9 +34,11 @@ The PBM examination rates follow γ (1, 0.5, …, 0.1) within sampling noise. Un
 
 **Decisions.** D-026.
 
-**Added later (D-031).** `run_loop(..., rule="additive", weight=1.0)` scores prior + weight × estimate. The default is still `rule="blend"`, the D-026 score. See the step 7 note before choosing.
+**Added later (D-031).** `run_loop(..., rule="additive", weight=1.0)` scores prior + weight × estimate. See the step 7 note.
 
-**Limitations.** Swaps stay within the top k. The learner re-reads the whole log after each round, so run time grows with the square of the number of rounds. Not run on real memories or on Colab.
+**Changed (D-032, D-033).** The defaults are now `rule="mixed"` (half the D-026 score, half the additive score), `explore_prob=0.1` and `alpha_scale="query"`. Exploration: in 10% of sessions one random rank shows a memory drawn from below the top k, so every memory can be reached. The results above used `blend`, no exploration and the whole-table α; `experiments/rq2/loop.yaml` pins those settings and reproduces them.
+
+**Limitations.** Swaps stay within the top k (only exploration brings in other memories), and the log does not mark explored rows. The learner re-reads the whole log after each round, so run time grows with the square of the number of rounds. Not run on real memories or on Colab.
 
 **What the next person needs.**
 - Member 4 (reviewer): the log follows the Feedback contract and clicks exist only where a memory was examined. Your runner must pass the memory set and a retriever: `run_loop(memset, oracle, retriever, n_rounds=…, k=…, exposure_model=…, eta=…, swap_prob=…, learner=…, grade=…, seed=…)`. It has no `rank_noise`. A learner is called as `learner(log, query_ids, memory_ids)`.
