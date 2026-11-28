@@ -220,6 +220,7 @@ table. Fix any mismatch before this entry is Accepted.
     checkpoint.
 - Impact: evaluation/metrics.py, reference_learners.py, runner.py,
   rq3_adapter.py, verifier.py, panel.py, rq4.py; D-014, D-016, D-018, D-019.
+- Commit:
 
 ### D-021: State tokenizer, BPE within a time step
 - Date: 2026-11-28
