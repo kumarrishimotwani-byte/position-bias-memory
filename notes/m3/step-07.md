@@ -50,7 +50,18 @@ About 103 swapped sessions per run. On PBM logs γ̂ is close to the truth on av
 
 **Surprise, needs a team decision.** Learning makes the shown memories *worse* than not learning, and exposure spreads out instead of concentrating. The project expects the opposite. Member 4 found the same in the review of PR #13. The likely cause is the D-026 score, (clicks + n0 · prior) / (evidence + n0): the prior is rescaled so that top memories are near 1, while click rates are lower, so a memory that has been shown tends to fall below unseen ones. On these stubs the cosine prior is also close to the oracle, so replacing it with other memories costs quality. This explanation has not been isolated by an experiment. Nothing was changed or re-tuned.
 
-**Decisions.** D-030.
+**Second ranking rule (D-031).** score = prior + 1.0 × estimate, with no bonus for an unshown memory. Added after seeing the results above, which are kept. Run with `experiments/rq2/learners_additive.yaml`.
+
+| True attractiveness of top 10 / share kept to next round | Fixed | Naive | PBM |
+|---|---|---|---|
+| PBM exposure, D-026 rule | 0.645 / 1.00 | 0.435 / 0.33 | 0.578 / 0.63 |
+| PBM exposure, additive rule | 0.645 / 1.00 | 0.645 / 1.00 | 0.645 / 1.00 |
+| Cascade exposure, D-026 rule | 0.645 / 1.00 | 0.383 / 0.19 | 0.522 / 0.27 |
+| Cascade exposure, additive rule | 0.645 / 1.00 | 0.645 / 1.00 | 0.645 / 1.00 |
+
+The additive rule locks the top 10 completely. This is forced by its design: a shown memory's score can only rise and nothing outside the top 10 is ever shown, so the set cannot change. It is not evidence about the data. The learners can only reorder within the top 10, which these two measures do not see (NDCG from `evaluation/` would). The D-026 rule rotates memories too freely; the additive rule never lets a new one in. Measuring whether a correction recovers a buried memory needs some way for memories below the top k to be shown, which is a team decision.
+
+**Decisions.** D-030, D-031.
 
 **Limitations.** PBM cannot correct a memory that was never shown. With γ̂ = 1 for the first rounds, PBM behaves like naive until 20 swapped sessions exist. Not run on real memories or on Colab.
 

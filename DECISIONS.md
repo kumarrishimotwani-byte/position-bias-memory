@@ -416,3 +416,30 @@ table. Fix any mismatch before this entry is Accepted.
 - Impact: retrieval/learners.py, learner_report.py;
   experiments/rq2/learners.yaml. No contract change.
 - Commit:
+
+### D-031: Second ranking rule, reported alongside the D-026 rule
+- Date: 2026-11-28
+- By: Member 3 and agent
+- Status: Proposed (needs Members 2 and 4; RQ1, RQ2 and RQ4 use the loop)
+- Context: under the D-026 score a memory that was shown tends to fall below
+  unshown ones, so the stub loop spreads exposure instead of entrenching it
+  (review of PR #13; D-030). The proposal describes credited memories ranking
+  higher the next time.
+- Decision:
+  - run_loop takes rule = "blend" (the D-026 score, still the default) or
+    "additive": score = prior + w * estimate, where a memory with no estimate
+    gets no bonus. n0 is not used by the additive rule.
+  - w = 1.0, the value in Member 2's stand-in loop (D-027), fixed before the
+    first run and not tuned. PBM estimates above 1 are not clipped.
+  - Every comparison reports both rules. Earlier results are kept.
+- Alternatives: replacing the D-026 rule; lowering the prior's scale; a score
+  that grows with the number of clicks.
+- Note: this rule was added after seeing the D-026 results.
+- Observed (stub data, 5 seeds): the additive rule freezes the set of shown
+  memories. Bonuses are never negative and only the top k are shown, so no
+  other memory can ever enter; top-k attractiveness equals the fixed ranking
+  and every top k is kept between rounds, for naive and PBM alike. This
+  follows from the design, not from the data. It only reorders within the top
+  k. Neither rule alone tests whether a correction can recover a buried memory.
+- Impact: retrieval/loop.py; experiments/rq2/learners_additive.yaml.
+- Commit:

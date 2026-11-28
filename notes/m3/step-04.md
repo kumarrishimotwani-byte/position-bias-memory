@@ -20,4 +20,6 @@ Example with attractiveness 0.2, 0.8, 0.5 and η = 1:
 
 **Limitations.** Each memory's attractiveness is independent of what else is shown, although the world model reads the top k together. One very large real utility would make other clicks rare; check this on Member 2's oracle table.
 
+**Seen on a real table (review of Member 2's step 4, commit `4bc8953`).** Member 2's unpublished table has utilities from −42 to 44 with a median of 0. Dividing by the largest value leaves only 4.7% of queries with any memory clicked with probability above 0.1; 20 rounds at k = 5 gave 81 clicks in 3,400 sessions. The risk named above is real for this table, and the α mapping (D-025) needs revisiting before an experiment uses it. Not yet changed.
+
 **What the next person needs.** α and γ belong to the simulated environment. Learners must not read them.
