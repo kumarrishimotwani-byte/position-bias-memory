@@ -51,3 +51,16 @@ def test_reinforce_inflates_frequent_memories_more(log):
 def test_rejects_bad_probabilities(log):
     with pytest.raises(ValueError):
         inject_self_grading(log, leniency=1.5)
+
+
+def test_reinforced_leniency_is_bounded_on_long_logs():
+    """D-029: the boost must not saturate to 'always helpful' as the log grows."""
+    ms = make_synthetic_memories(n_memories=60, n_queries=8, seed=5)
+    long_log = make_synthetic_feedback(make_synthetic_oracle(ms, seed=5), n_rounds=400, k=8,
+                                       eta=0.0, seed=5)
+    target = long_log.examined & (long_log.click == 0)
+    late = target & (long_log.round >= 300)
+    rates = [inject_self_grading(long_log, leniency=0.4, reinforce=1.0, seed=s).click[late].mean()
+             for s in range(5)]
+    assert np.mean(rates) <= 0.8 + 0.02  # never above leniency * (1 + reinforce)
+    assert np.mean(rates) > 0.4          # but familiar memories are still inflated more
