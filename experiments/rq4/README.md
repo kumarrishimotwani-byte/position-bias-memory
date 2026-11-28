@@ -65,22 +65,74 @@ Mechanisms to test on real data:
 6. **Kendall τ over all memories** is dominated by ties among never-shown
    memories. Use `custom:kendall_tau_shown` (D-019).
 
+## Closed loop (Member 4 step 9): STUB data, not a result
+
+```sh
+python -m evaluation.rq4 --config experiments/rq4/stub_closed_loop.yaml   # about 1 min
+```
+
+Each method now runs **inside Member 3's feedback loop** (`retrieval.loop:run_loop`):
+it ranks, collects examination and clicks, has this round's clicks corrupted by
+the self-grader, re-estimates, and the next round's ranking uses the new
+estimate. This removes the replay limitation above. `naive_fixed` is the naive
+estimate from the same loop with **no** learner (the retriever ranking never
+updates), so comparing it with `naive` isolates the effect of the loop.
+
+NDCG@5 at round 59, mean over 5 seeds (`stub_rq4_closed_loop_damage.csv` has the sd):
+
+| Condition | naive (in loop) | PBM (in loop) | Cascade (in loop) | LUCID (in loop) | naive, ranking never updated |
+|---|---|---|---|---|---|
+| no bias | 0.943 | 0.943 | 0.841 | 0.943 | 0.943 |
+| exposure only (η = 1) | 0.753 | 0.823 | 0.765 | 0.753 | 0.879 |
+| uniform self-grading (ℓ = 0.4) | 0.891 | 0.891 | 0.828 | 0.886 | 0.933 |
+| familiarity-biased self-grading | 0.869 | 0.869 | 0.823 | 0.870 | 0.911 |
+| both, uniform | 0.614 | 0.743 | 0.758 | 0.664 | 0.864 |
+| both, familiarity-biased | 0.585 | 0.708 | 0.781 | 0.641 | 0.861 |
+
+What the closed loop shows on stub data:
+1. **Exposure bias is the bigger culprit.** NDCG damage to naive is
+   0.190 from exposure bias, 0.052 from uniform grading, and
+   0.074 from familiarity-biased grading.
+2. **The loop amplifies the damage.** The same biases cost naive learning
+   0.190 (exposure) and 0.329 (both) when it re-ranks every round,
+   but only 0.064 and 0.079 when the ranking never changes.
+3. **The two biases compound.** Together they cost 0.329, more than
+   0.190 + 0.052.
+4. **Corrections help in the loop.** PBM (true γ) reaches 0.743 against naive's 0.614 under both biases.
+   LUCID reaches 0.664. Cascade is the most robust under combined bias
+   (0.758 / 0.781). A plausible reason, *untested*: Cascade
+   ignores clicks after the first one in a session, which is where lenient grading adds fake clicks.
+
+Caveats specific to this stub run:
+- **The stub prior is close to the oracle.** The cosine retriever and the
+  stub oracle use the same embeddings, so "never update the ranking" is
+  unrealistically strong here, and every learner looks worse than
+  `naive_fixed`.
+- **The re-ranking rule shapes the loop.** Member 3's rule (D-026) is a
+  shrunk mean: shown-but-unclicked memories fall below unseen ones, so ranks
+  2–10 churn. Whether the loop entrenches or churns depends on it (see the
+  review of #13).
+- **The remaining stand-ins are unchanged:** PBM gets the true γ, the verifier
+  uses the oracle, and the learners are the D-014 stand-ins.
+
 ## Real run: what must be wired first
 
 Remapping components alone is **not** enough for the closed-loop RQ4.
 It also needs:
 
-1. **Round-level injection inside the loop (Member 3, step 5).** Call
-   `evaluation.bias_injection.inject_self_grading` on each round's
-   impressions *before* the ranker updates, so corrupted grades change the
-   next ranking.
+1. ~~Round-level injection inside the loop~~ **Done in step 9**:
+   `stub_closed_loop.yaml` runs every method inside Member 3's `run_loop`,
+   with `inject_self_grading` as its `grade`.
 2. **An estimated-propensity PBM learner (Member 3, step 7)**, with γ
    estimated from randomised swaps, set as `learner_pbm`. The runner gives
    the true γ only to the reference stand-in.
 3. **An independent verifier (Member 2)**: `verify(query_id, memory_id)`
    built from the world model's prediction error with and without the
    memory, replacing `oracle_verifier`.
-4. **Real memories, oracle and feedback** in components.yaml (Members 2 and 3).
+4. **Real memories and oracle (Member 2).** Member 2's step 8 notes say the
+   real oracle table is not ready to use yet: results differ between
+   machines, and regimes barely change usefulness. The loop is already real
+   (Member 3).
 
-Then copy `stub.yaml` to `real.yaml` and rerun. Outputs and damage rows are
+Then copy `stub_closed_loop.yaml` to `real.yaml` and rerun. Outputs and damage rows are
 labelled `real` only when every record behind them is real.

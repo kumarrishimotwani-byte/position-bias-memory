@@ -18,6 +18,11 @@ config). Expected call shapes, which the real components must match:
 (only the reference PBM stand-in also receives the true simulator gamma)
 Outputs are written to experiments/<rq>/results/, prefixed `stub_` whenever
 any component is a stub (AGENTS.md: label stub outputs).
+
+With a `loop:` section the run is CLOSED-LOOP instead: each method ranks,
+collects feedback and re-estimates inside Member 3's run_loop, round by round
+(see evaluation/closed_loop.py). Without it, the feedback role replays a log
+from a fixed ranking.
 """
 from __future__ import annotations
 
@@ -79,6 +84,9 @@ def _oracle_estimate(oracle, round_) -> EstimatedUtility:
 
 def run_condition(cfg: dict, roles: dict, condition: str, seed: int) -> list[MetricsRecord]:
     c = _merge(cfg, cfg["conditions"][condition])
+    if "loop" in c:  # closed loop on Member 3's run_loop (step 9)
+        from evaluation.closed_loop import run_condition_closed
+        return run_condition_closed(c, roles, condition, seed)
     fb = dict(c["feedback"])
     k_metric = c.get("metrics_k", fb["k"])
     memset = load_component(roles["memories"])(seed=seed, **c.get("memories", {}))
