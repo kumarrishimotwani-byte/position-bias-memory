@@ -1,0 +1,16 @@
+# Member 2: memory store, world model, oracle utility, FAR-lite, RQ1.
+seed: 7
+episodes: {source: file, path: data/member1/episodes.npz}   # Member 1's simulator dataset
+split: {train: 0.5, memory: 0.25, query: 0.15, far_train: 0.1}  # by episode, inside each phase
+memory: {window: 4, stride: 2, embed_dim: 32}
+queries: {per_episode: 8, far_per_episode: 48}
+predictor: {latent_dim: 16, hidden: 96, max_context: 8, p_nearby: 0.6, nearby_radius: 3,
+            steps: 3000, batch: 256, lr: 0.002, ema: 0.99, var_weight: 1.0}
+oracle: {useful_threshold: 0.02}
+far: {hidden: 64, out_dim: 32, steps: 1500, batch: 32, lr: 0.001, temperature: 0.1,
+      candidate_mode: all, cosine_top_n: 50}
+eval: {k: 5}
+rq1: {rounds_per_phase: 4, queries_per_round: 24, candidates: 20, k: 5, eta: 1.0,
+      value_weight: 1.0, seeds: [0, 1, 2]}
+cache_dir: data/m2/cache
+output_dir: experiments/rq1/results
