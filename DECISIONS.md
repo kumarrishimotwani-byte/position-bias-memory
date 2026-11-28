@@ -61,7 +61,7 @@ a PageRank graph retriever as an optional stretch.
 ### D-006: Field-level contract definitions and stub set
 - Date: 2026-11-11
 - By: Member 4 and agent (step 1)
-- Status: Proposed (all four members must approve before it is Accepted)
+- Status: Accepted (2026-11-28, after #1 merged; requested in the team update)
 - Context: the guidelines name the seven contracts but not their fields.
 Step 1 had to choose field names, types and file formats so stubs could run.
 - Decision:
@@ -92,10 +92,10 @@ Step 1 had to choose field names, types and file formats so stubs could run.
 - Alternatives: pydantic models (extra dependency); a sparse oracle table
 (only needed if the memory store gets large); exposing examination to
 learners (rejected: real click logs never show it).
-- Unverified: these fields are not yet checked against the Task Tracker
-table. Fix any mismatch before this entry is Accepted.
+- Unverified: no field-by-field comparison with the Task Tracker table was
+recorded before acceptance. Any mismatch found later needs a new entry.
 - Impact: contracts/, stubs/, tests/, experiments/components.yaml; all members.
-- Commit:
+- Commit: 43d7960 (merge of #1)
 
 ### D-007: Seeded map and recurring hazard masks
 - Date: 2026-11-19
