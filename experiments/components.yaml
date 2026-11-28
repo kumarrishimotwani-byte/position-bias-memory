@@ -1,0 +1,14 @@
+# Which implementation fills each role. main runs on stubs.
+# To swap in a real component, change ONE line, e.g.
+#   retriever: retrieval.bm25:BM25Retriever
+episodes: stubs.toy_episodes:make_toy_episodes
+task_scorer: stubs.scorer_random:score
+memories: stubs.synthetic_memories:make_synthetic_memories
+oracle: stubs.synthetic_oracle:make_synthetic_oracle
+prediction_error: stubs.prediction_error:prediction_error
+retriever: stubs.retriever_random:RandomRetriever
+feedback: stubs.synthetic_feedback:make_synthetic_feedback
+metrics: stubs.metrics:compute_metrics
+panel_prediction: stubs.panel_prediction:render
+panel_ranking: stubs.panel_ranking:render
+panel_metrics: stubs.panel_metrics:render
