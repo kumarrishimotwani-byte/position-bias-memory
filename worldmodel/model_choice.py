@@ -1,4 +1,4 @@
-"""D-029: should the world model get a hazard-flag target? Decided on the
+"""D-056: should the world model get a hazard-flag target? Decided on the
 far_train (validation) queries only; the evaluation queries are never read.
 
 Rule, fixed before the first run: adopt only if the "same regime minus other
@@ -44,7 +44,7 @@ def main() -> None:
     variants = {"current": cfg, "hazard": copy.deepcopy(cfg)}
     variants["hazard"]["predictor"]["hazard_weight"] = HAZARD_WEIGHT
     gaps = {}
-    lines = ["# World model choice (D-029), validation queries only", "",
+    lines = ["# World model choice (D-056), validation queries only", "",
              "| model | data seed | useful: same regime | useful: other regime | gap |",
              "|---|---|---|---|---|"]
     for name, variant in variants.items():
@@ -62,7 +62,7 @@ def main() -> None:
         f.write("\n".join(lines) + "\n")
     chosen = variants["hazard" if adopt else "current"]
     with open(CHOSEN_CONFIG, "w") as f:
-        f.write("# Written by worldmodel.model_choice (D-029). Do not edit by hand.\n")
+        f.write("# Written by worldmodel.model_choice (D-056). Do not edit by hand.\n")
         yaml.safe_dump(chosen, f, sort_keys=False)
     print("\n".join(lines[-2:]))
     print(f"wrote {CHOSEN_CONFIG}")

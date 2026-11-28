@@ -11,12 +11,12 @@ highly. If that pushes genuinely useful memories out of the top k, the agent's w
 should get worse over time. That is RQ1.
 
 **What I built.** `worldmodel/rq1_loop.py` compares four rankings on the same held-out
-queries, with the loop, the exposure model and the re-ranking rule all Member 3's (D-026):
+queries, with the loop, the exposure model and the re-ranking rule all Member 3's (D-053):
 
 - `cosine`: the loop with the prior only, so the ranking never moves
 - `naive`: the same loop, re-ranked each round by the naive click-through learner
 - `no_clicks`: a control, the same loop with every click erased, so only the effect of
-  having been shown remains (D-030)
+  having been shown remains (D-057)
 - `oracle`: memories ranked by measured utility, an upper bound
 
 The naive learner is Member 4's stand-in (D-014), so every record is labelled `stub`.
@@ -51,7 +51,16 @@ retrieval counts was 0.080.
 not through the mechanism we predicted, and the effect is small next to the oracle gap and
 unstable across data seeds. We cannot claim a rich-get-richer collapse here.
 
-**Decisions.** D-027 (protocol), D-030 (the no-clicks control), D-031 (publishing the
+**Caveat raised in review of PR #15 (Member 3).** The utility table is heavy-tailed: 54%
+of pairs have |u| below 1e-4 and ten queries hold about 75% of the summed per-query best
+utility. Their click probability is max(0, u) divided by the largest utility in the table,
+so a few huge values shrink everything else, and only about 5% of queries have any memory
+worth clicking. That is why our click rate is 0.0108 per impression: the loop here is fed
+very sparse feedback, which is a further reason the effect we measure is small. A per-query
+or winsorised mapping would give the loop more to work with; that is Member 3's D-025 to
+change, and the comparison should be rerun afterwards.
+
+**Decisions.** D-054 (protocol), D-057 (the no-clicks control), D-058 (publishing the
 table this is measured against).
 
 **What the next person needs.** Member 3: swapping your real naive learner in is a one-line

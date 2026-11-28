@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Member 2, steps 8-9: pick the world model (D-029), then run RQ1 with Member 3's loop.
+# Member 2, steps 8-9: pick the world model (D-056), then run RQ1 with Member 3's loop.
 # Takes a while (roughly 30-60 min). It commits and pushes nothing.
 set -eu
 cd "$(git rev-parse --show-toplevel)"
@@ -10,7 +10,7 @@ mkdir -p "$HOME/Downloads"
   echo "## $(date -Is)  $(python -V)  threads=$OMP_NUM_THREADS"
   echo; echo "### tests"
   python -m pytest -q worldmodel
-  echo; echo "### model choice (D-029)"
+  echo; echo "### model choice (D-056)"
   python -m worldmodel.model_choice experiments/rq1/worldmodel.yaml
   echo; echo "### oracle sanity with the chosen model"
   python -m worldmodel.oracle experiments/rq1/worldmodel_chosen.yaml

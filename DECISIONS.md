@@ -378,6 +378,89 @@ table. Fix any mismatch before this entry is Accepted.
 ### D-029: Naive feedback learner
 - Date: 2026-11-28
 - By: Member 3 and agent (step 6)
+> **Member 2's decisions were renumbered on 2026-11-28** to clear the clash with
+> Members 3 and 4: D-023 to D-031 became D-050 to D-058, in order. Commit messages and
+> some step notes written before that date cite the old numbers. Members 3 and 4 keep
+> D-021 to D-034; Member 1 keeps D-040.
+
+### D-050: Memory and query construction
+- Date: 2026-11-28
+- By: Member 2 and agent
+- Status: Proposed
+- Context: The Memory and Query contracts leave the window size, splits and embedding open.
+- Decision: Windows of 4 steps, stride 2. A fixed seeded embedding of (state, action), averaged over a memory's steps. Disjoint episode splits inside every phase: predictor 50%, memory 25%, queries 15%, FAR training 10%.
+- Alternatives: Learned embeddings; padding short episodes.
+- Impact: worldmodel/memory.py; Members 3 and 4.
+- Commit:
+
+### D-051: Predictor design
+- Date: 2026-11-28
+- By: Member 2 and agent
+- Status: Proposed
+- Context: The predictor must accept any number of memories, including none.
+- Decision: Attention over memory transitions with a null slot, EMA target, variance term. Training contexts come from drives close in time and at random; regime labels are not read. Order inside top-k has no effect.
+- Alternatives: Position-weighted context.
+- Impact: prediction_error, oracle.
+- Commit:
+
+### D-052: Oracle utility
+- Date: 2026-11-28
+- By: Member 2 and agent
+- Status: Proposed
+- Context: D-006 names error_drop_vs_empty.
+- Decision: u(q,m) = latent MSE with no memory minus latent MSE with only m. Negative values kept. Useful means u > 0.02.
+- Alternatives: Marginal utility over random contexts.
+- Impact: Members 3 and 4.
+- Commit:
+
+### D-053: FAR-lite training
+- Date: 2026-11-28
+- By: Member 2 and agent
+- Status: Proposed
+- Context: FAR-lite must not train on evaluation judgments.
+- Decision: Two-tower retriever, listwise loss, separate far_train queries, utility observed for all memories (cosine_top_n available).
+- Alternatives: Utility only for retrieved candidates.
+- Impact: RQ2; Member 3.
+- Commit:
+
+### D-054: RQ1 protocol on a mock loop
+- Date: 2026-11-28
+- By: Member 2 and agent
+- Status: Proposed
+- Context: Member 3's loop does not exist yet.
+- Decision: Memories accumulate phase by phase; PBM with eta = 1; naive value = clicks / times shown added to cosine. Outputs labelled stub.
+- Alternatives: Wait for Member 3.
+- Impact: Replace before any result.
+- Commit:
+
+### D-055: Oracle table not published yet
+- Date: 2026-11-28
+- By: Member 2 and agent
+- Status: Proposed
+- Context: On real episodes the predictor does not use memories in a regime-specific way (notes/m2/step-08.md).
+- Decision: Do not hand the real table to Members 3 and 4 until fixed; they keep the stubs.
+- Alternatives: Publish with caveats.
+- Impact: Members 1, 3, 4. Needs team input.
+
+### D-056: Hazard flag as a second target, tested and rejected
+- Date: 2026-11-28
+- By: Member 2 and agent (step 8)
+- Status: Rejected
+- Context: With only the latent next-state objective, memories from the query's own regime
+  were barely more useful than memories from other regimes (D-028).
+- Decision: A linear head on the latent predicting the state's hazard flag was tried, under
+  a rule fixed before the run (worldmodel/model_choice.py) and judged on the far_train
+  split only: adopt only if the same-minus-other regime gap is positive for every data seed
+  and beats the current model on average. It raised the mean gap (+0.025 against +0.005)
+  but was negative for seed 8, so the rule rejected it. The code stays, switched off by
+  `predictor.hazard_weight = 0`, so the test can be repeated with more data.
+- Alternatives tried earlier and not adopted: a LayerNorm latent; four times the episodes.
+- Impact: worldmodel/predictor.py, worldmodel/model_choice.py,
+  experiments/rq1/worldmodel_chosen.yaml (generated, do not edit by hand). No contract change.
+
+### D-057: A no-clicks control for RQ1
+- Date: 2026-11-28
+- By: Member 2 and agent (step 9)
 - Status: Proposed
 - Context: RQ1 and RQ2 need the uncorrected baseline. Ids D-027 and D-028 are
   used on Member 2's branches, so Member 3 continues at D-029.
@@ -388,7 +471,7 @@ table. Fix any mismatch before this entry is Accepted.
   Member 2's mock learner of D-027.
 - Commit:
 
-### D-030: PBM propensity correction with gamma from randomised swaps
+### D-058: Publish the oracle table, with its limitation stated
 - Date: 2026-11-28
 - By: Member 3 and agent (step 7)
 - Status: Proposed
@@ -516,10 +599,6 @@ table. Fix any mismatch before this entry is Accepted.
 > some step notes written before that date cite the old numbers. Members 3 and 4 keep
 > D-021 to D-034; Member 1 keeps D-040.
 
-### D-050: Memory and query construction
-
-### D-051: Predictor design
-
 ### D-035: Step 9 integration of retrieval with the components on main
 - Date: 2026-11-28
 - By: Member 3 and agent (step 9)
@@ -540,50 +619,3 @@ table. Fix any mismatch before this entry is Accepted.
     had brought back.
 - Alternatives: waiting for Member 2; changing experiments/components.yaml.
 - Impact: experiments/rq2/, retrieval/integration_report.py. No contract change.
-
-### D-052: Oracle utility
-
-### D-058: Publish the oracle table, with its limitation stated
-- Date: 2026-11-28
-- By: Member 3 and agent (step 7)
-- Status: Proposed
-- Context: the correction needs examination probabilities that a real system
-  would have to estimate.
-- Decision:
-  - alpha = clicks / sum of gamma_hat(rank) over impressions (ratio form), not
-    clipped; `evidence` = that sum.
-  - gamma_hat comes from the log so far: P(click) = gamma[rank shown] *
-    a[original rank], fitted to all impressions by alternating updates, with
-    gamma[1] = 1. Original ranks are recovered from the swapped pairs.
-  - gamma_hat = 1 until 20 swapped sessions exist; a rank not connected to
-    rank 1 by swaps keeps 1; values are clipped to [0.05, 1].
-  - Settings were fixed before any run.
-- Alternatives: inverse propensity scoring, mean of click / gamma_hat; a
-  separate calibration run for gamma; ratios against rank 1 only.
-- Observed (stub data, 5 seeds, 50 rounds): PBM beats naive on estimate error
-  (0.22 against 0.45 on PBM logs) and on the true attractiveness of the top k
-  (0.58 against 0.44). Both learner loops show LESS attractive memories than
-  the fixed ranking (0.65), and keep fewer of the top k between rounds (naive
-  0.33, PBM 0.63), as Member 4 reported in the review of PR #13. This comes
-  from the D-026 score, not from these estimators alone, and needs a team
-  decision before RQ1 or RQ2. On Cascade logs gamma_hat falls to the floor at
-  low ranks.
-- Impact: retrieval/learners.py, learner_report.py;
-  experiments/rq2/learners.yaml. No contract change.
-- Commit:
-
-### D-053: FAR-lite training
-
-### D-055: Oracle table not published yet
-
-### D-054: RQ1 protocol on a mock loop
-- Date: 2026-11-28
-- By: Member 2 and agent
-- Status: Proposed
-- Context: Member 3's loop does not exist yet.
-- Decision: Memories accumulate phase by phase; PBM with eta = 1; naive value = clicks / times shown added to cosine. Outputs labelled stub.
-- Alternatives: Wait for Member 3.
-- Impact: Replace before any result.
-- Commit:
-
-### D-028: Oracle table not published yet

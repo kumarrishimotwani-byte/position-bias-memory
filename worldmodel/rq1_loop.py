@@ -1,4 +1,4 @@
-"""Step 9: RQ1, does the loop hurt? Member 3's feedback loop (D-026) with Member 4's
+"""Step 9: RQ1, does the loop hurt? Member 3's feedback loop (D-053) with Member 4's
 stand-in naive learner (D-014), on Member 1's episodes and Member 2's oracle.
 
   cosine : the loop with no learner, so the ranking stays at the cosine prior

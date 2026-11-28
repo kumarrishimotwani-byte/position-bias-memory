@@ -1,11 +1,11 @@
-# Paste at the end of DECISIONS.md (D-023..D-028 are already there)
+# Paste at the end of DECISIONS.md (D-050..D-055 are already there)
 
-### D-029: Hazard flag as a second target, tested and rejected
+### D-056: Hazard flag as a second target, tested and rejected
 - Date: 2026-11-28
 - By: Member 2 and agent (step 8)
 - Status: Rejected
 - Context: With only the latent next-state objective, memories from the query's own regime
-  were barely more useful than memories from other regimes (D-028).
+  were barely more useful than memories from other regimes (D-055).
 - Decision: A linear head on the latent predicting the state's hazard flag was tried, under
   a rule fixed before the run (worldmodel/model_choice.py) and judged on the far_train
   split only: adopt only if the same-minus-other regime gap is positive for every data seed
@@ -16,24 +16,24 @@
 - Impact: worldmodel/predictor.py, worldmodel/model_choice.py,
   experiments/rq1/worldmodel_chosen.yaml (generated, do not edit by hand). No contract change.
 
-### D-030: A no-clicks control for RQ1
+### D-057: A no-clicks control for RQ1
 - Date: 2026-11-28
 - By: Member 2 and agent (step 9)
 - Status: Proposed
 - Context: In the loop a memory's score changes both because of clicks and because being
-  shown adds evidence to the denominator of the re-ranking rule (D-026). Without a control,
+  shown adds evidence to the denominator of the re-ranking rule (D-053). Without a control,
   any change in prediction error would be credited to the clicks.
 - Decision: Every RQ1 run is repeated with a grader that erases all clicks; the difference
   is what the clicks themselves contribute and is reported beside the headline numbers. On
   our run it was -0.017, so the clicks helped slightly and the churn did the damage.
 - Impact: worldmodel/rq1_loop.py. No contract change.
 
-### D-031: Publish the oracle table, with its limitation stated
+### D-058: Publish the oracle table, with its limitation stated
 - Date: 2026-11-28
 - By: Member 2 and agent (step 8)
-- Status: Proposed, supersedes D-028
-- Context: D-028 held the real table back because the world model did not clearly prefer
-  memories from the query's own regime. The attempted fix was rejected (D-029), and RQ1,
+- Status: Proposed, supersedes D-055
+- Context: D-055 held the real table back because the world model did not clearly prefer
+  memories from the query's own regime. The attempted fix was rejected (D-056), and RQ1,
   RQ2 and RQ4 all need a real table to measure against.
 - Decision: Publish `experiments/rq1/results/oracle_utility.npz` and the sanity and utility
   reports as real results. The error table (no memory 4.57, random 5 4.16, oracle top 5

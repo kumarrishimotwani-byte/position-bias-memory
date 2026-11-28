@@ -57,4 +57,7 @@ retains a large advantage over every learned ranking throughout. A pre-registere
 give the latent a hazard-prediction target was rejected by its own acceptance rule. The naive
 learner is a stand-in rather than Member 3's implementation, and clicks are simulated from
 the oracle itself, so attractiveness and utility coincide by construction. Identical seeds
-give different numbers on different machines.
+give different numbers on different machines. Finally, the utility table is heavy-tailed,
+so under the attractiveness mapping only about 5\% of queries have a memory likely to be
+clicked and the observed click rate is $0.0108$ per impression; the loop is therefore fed
+sparse feedback, which bounds how much damage it could do in 50 rounds.

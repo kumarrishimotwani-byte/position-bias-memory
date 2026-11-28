@@ -1,6 +1,6 @@
 # Step 8: integration on real episodes
 
-**Status: done. The oracle table is published, with the limitation below stated (D-031).**
+**Status: done. The oracle table is published, with the limitation below stated (D-058).**
 
 **What we are doing.** Running the whole world model on Member 1's real rover episodes and
 publishing the oracle utility table the other members need.
@@ -37,14 +37,14 @@ for one seed. The table is a sound measurement of what each memory does to this 
 prediction; it is not evidence that memories are regime-specific. Nobody should use it for
 a claim about regimes.
 
-**The fix we tried, and rejected (D-029).** Adding a hazard-flag target to the latent was
+**The fix we tried, and rejected (D-056).** Adding a hazard-flag target to the latent was
 judged by a rule fixed before the run, on validation queries only: the same-minus-other
 regime gap had to be positive for every data seed and beat the current model on average.
 It raised the mean gap (+0.025 against +0.005) but was negative for seed 8 (-0.036), so the
 rule rejected it and the model was left unchanged. Earlier attempts on the agent's machine
 (a LayerNorm latent, and four times the episodes) were also not adopted.
 
-**Decisions.** D-028 is superseded by D-031. D-029 records the rejected change.
+**Decisions.** D-055 is superseded by D-058. D-056 records the rejected change.
 
 **What the next person needs.** Load `experiments/rq1/results/oracle_utility.npz` with
 `contracts.oracle.OracleUtility.load`. Quote the error table freely; do not quote the

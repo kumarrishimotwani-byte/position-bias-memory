@@ -37,7 +37,7 @@ class WorldModel(nn.Module):
         self.null_v = nn.Parameter(torch.zeros(hidden))
         self.predictor = mlp(latent_dim + action_dim + hidden, hidden, latent_dim)
         self.decoder = mlp(latent_dim, hidden, state_dim)  # only for plots
-        if hazard_head:  # D-029; built last so the other weights start unchanged
+        if hazard_head:  # D-056; built last so the other weights start unchanged
             self.hazard = nn.Linear(latent_dim, 1)
 
     def norm(self, s):
@@ -129,7 +129,7 @@ def train_world_model(bundle, verbose: bool = False) -> WorldModel:
         var_loss = torch.relu(1 - z_now.std(0)).mean()  # stops the latent collapsing
         dec_loss = ((model.decoder(z_now.detach()) - model.norm(s[i])) ** 2).mean()
         loss = pred_loss + c["var_weight"] * var_loss + dec_loss
-        if h_weight > 0:  # make the latent say whether the cell is hazardous (D-029)
+        if h_weight > 0:  # make the latent say whether the cell is hazardous (D-056)
             logits = torch.cat([model.hazard(z_hat), model.hazard(z_now)])[:, 0]
             flags = torch.cat([n[i][:, h_col], s[i][:, h_col]])
             loss = loss + h_weight * nn.functional.binary_cross_entropy_with_logits(logits, flags)
