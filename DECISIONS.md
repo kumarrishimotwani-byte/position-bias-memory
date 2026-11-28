@@ -255,3 +255,32 @@ table. Fix any mismatch before this entry is Accepted.
 - Impact: retrieval/tokenizer.py, laws.py, tokenizer_report.py;
   experiments/rq2/tokenizer.yaml; Member 3 step 2. No contract change.
 - Commit:
+
+### D-022: BM25, cosine and hybrid retrievers
+- Date: 2026-11-28
+- By: Member 3 and agent (step 2)
+- Status: Proposed
+- Context: step 2 needs three retrievers behind the Retriever contract, and
+  BM25 and score fusion each have several common variants.
+- Decision:
+  - BM25 over an inverted index of the D-021 terms, k1 = 1.2, b = 0.75, with
+    IDF ln(1 + (N - df + 0.5) / (df + 0.5)), natural log. Each distinct query
+    term counts once.
+  - Cosine over Memory.embedding; a zero vector scores 0.
+  - Hybrid = w * cosine + (1 - w) * BM25, each min-max rescaled per query over
+    all memories, w = 0.5. Not tuned.
+  - Every retriever scores all memories; ties go to the smaller memory_id.
+  - experiments/components.yaml keeps the stub retriever for now.
+- Alternatives: the probabilistic IDF ln((N - df + 0.5) / (df + 0.5)), tried
+  first; the same floored at 0; reciprocal rank fusion for the hybrid.
+- Observed (stub data, 5 seeds): with the probabilistic IDF, 66% of query term
+  occurrences had negative weight and nearly every memory got a negative
+  score. Its top 10 shared 3.4 query terms on average, fewer than the 5.6 of
+  an average memory, so the ranking favoured memories that matched LESS. The
+  chosen form shares 8.3. A one-off comparison gave 8.2 for the floored form,
+  which scored 42% of memories exactly 0. The choice rests on this term
+  overlap, which does not use the oracle; mean oracle utility of BM25 stayed
+  at about the random level (0.32 before, 0.30 after).
+- Impact: retrieval/bm25.py, retrievers.py, retriever_report.py;
+  experiments/rq2/retrievers.yaml; Members 2 and 4; RQ2. No contract change.
+- Commit:
