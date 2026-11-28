@@ -534,3 +534,44 @@ table. Fix any mismatch before this entry is Accepted.
 - Alternatives: waiting for Member 2; changing experiments/components.yaml.
 - Impact: experiments/rq2/, retrieval/integration_report.py. No contract change.
 - Commit:
+
+### D-036: RQ2 design, fixed before the first run (stub rehearsal)
+- Date: 2026-11-28
+- By: Member 3 and agent (step 10 rehearsal)
+- Status: Proposed
+- Context: RQ2 asks whether PBM and Cascade corrections recover true memory
+  utility from biased feedback. The comparison is rehearsed on stubs so that
+  its rules are set before any real result exists. Stub results for seeds 0-4
+  had already been seen (D-035): only the correction matching the exposure
+  model beat no learning.
+- Decision:
+  - Methods: no learning, naive, PBM with gamma from swaps, Cascade, PBM with
+    the true gamma (diagnostic, PBM exposure only), oracle (reference). A slot
+    for FAR-lite stays empty until its retriever is on main.
+  - Two comparisons: "own loop" (each learner drives its loop; the ranking it
+    would show after the last round is scored) and "same log" (every learner
+    estimates from the one log of the no-learning run; estimates alone scored).
+  - Conditions: exposure PBM (eta 1), Cascade, and no position bias (PBM, eta
+    0); starting retriever cosine and BM25; ranking rule mixed and blend.
+  - Seeds 100-119, 50 rounds, k = 10, exploration 0.1, per-query
+    attractiveness with min_best 0.02; other settings as D-030 and D-032.
+  - Main measure: NDCG@5, own loop, mixed rule. A method "helps" in a cell if
+    the mean paired difference from naive is above 0 and its two-sided 95%
+    t interval excludes 0; "hurts" if the interval lies below 0; otherwise
+    "unclear". No correction for the number of cells, which is reported.
+  - Secondary: Kendall tau, the same-log comparison, share examined, Gini.
+  - Control: with no position bias, PBM given the true gamma equals naive on
+    the same log; the run fails if it does not.
+  - Every condition is reported.
+- Alternatives: a single exposure model and prior; reporting only the matched
+  corrections; bootstrap intervals.
+- Limitations known in advance: in the own loop PBM weighs the prior more than
+  naive does, because its evidence is a sum of gamma; the pairing is by seed.
+- Impact: retrieval/rq2.py, experiments/rq2/rq2_stub.yaml. Uses Member 4's
+  metrics and Cascade learner. No contract change.
+- Observed (stub data): PBM helps in all four biased cells of the own loop
+  under both rules; Cascade helps in all four cells with Cascade exposure.
+  The same-log comparison disagrees in some of these cells, so part of the
+  own-loop advantage comes from the loop. The control passed. See
+  notes/m3/step-10.md.
+- Commit:
