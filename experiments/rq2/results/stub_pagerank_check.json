@@ -1,0 +1,45 @@
+{
+  "source": "stub",
+  "config": "pagerank.yaml",
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "mean_over_seeds": {
+    "utility@10:bm25": 0.3002245111098164,
+    "utility@10:cosine": 1.0738086424544453,
+    "utility@10:hybrid": 0.7597732472304488,
+    "utility@10:pagerank": 1.0118072106167673,
+    "utility@10:all_memories": 0.3247261643409729,
+    "utility@10:oracle": 1.218500531733036,
+    "bm25:query_terms_shared_by_top_k": 8.324000000000002,
+    "bm25:query_terms_shared_by_average_memory": 5.615149999999999,
+    "share_of_memories_in_some_top_10:bm25": 0.6519999999999999,
+    "share_of_memories_in_some_top_10:cosine": 0.5639999999999998,
+    "share_of_memories_in_some_top_10:hybrid": 0.637,
+    "share_of_memories_in_some_top_10:pagerank": 0.378,
+    "pagerank:top_k_overlap_with_cosine": 0.6900000000000001,
+    "pagerank:sink_memories": 0.0,
+    "pagerank:memories_nothing_links_to": 3.0
+  },
+  "sd_over_seeds": {
+    "utility@10:bm25": 0.06714708582395057,
+    "utility@10:cosine": 0.06609673049562063,
+    "utility@10:hybrid": 0.08691039791088144,
+    "utility@10:pagerank": 0.0761074162801032,
+    "utility@10:all_memories": 0.04996906142080286,
+    "utility@10:oracle": 0.0835673147169079,
+    "bm25:query_terms_shared_by_top_k": 0.13776792079435535,
+    "bm25:query_terms_shared_by_average_memory": 0.08951232457041869,
+    "share_of_memories_in_some_top_10:bm25": 0.03650342449688799,
+    "share_of_memories_in_some_top_10:cosine": 0.015572411502397392,
+    "share_of_memories_in_some_top_10:hybrid": 0.017175564037317684,
+    "share_of_memories_in_some_top_10:pagerank": 0.026124700955226267,
+    "pagerank:top_k_overlap_with_cosine": 0.023717082451262864,
+    "pagerank:sink_memories": 0.0,
+    "pagerank:memories_nothing_links_to": 2.449489742783178
+  }
+}
