@@ -68,11 +68,33 @@ def _oracle(utility):
     return OracleUtility(np.arange(u.shape[0]), np.arange(u.shape[1]), u, source="stub")
 
 
-def test_attractiveness():
-    alpha = attractiveness(_oracle([[-1.0, 0.0, 2.0], [1.0, 0.5, -3.0]]))
+def test_attractiveness_is_scaled_within_each_query():
+    oracle = _oracle([[-1.0, 0.0, 2.0], [1.0, 0.5, -3.0], [-1.0, 0.0, -2.0]])
+    assert attractiveness(oracle) == pytest.approx(
+        np.array([[0, 0, 1], [1, 0.5, 0], [0, 0, 0]]))  # no useful memory: no clicks
+
+
+def test_attractiveness_over_the_whole_table():
+    alpha = attractiveness(_oracle([[-1.0, 0.0, 2.0], [1.0, 0.5, -3.0]]), scale="table")
     assert alpha == pytest.approx(np.array([[0, 0, 1], [0.5, 0.25, 0]]))
+
+
+def test_a_huge_value_in_one_query_does_not_silence_the_others():
+    oracle = _oracle([[1000.0, 0.0], [0.2, 0.1]])
+    assert attractiveness(oracle)[1] == pytest.approx([1, 0.5])
+    assert attractiveness(oracle, scale="table")[1].max() < 0.001
+
+
+def test_min_best_removes_queries_with_only_tiny_utility():
+    oracle = _oracle([[1e-5, 0.0], [0.5, 0.1]])
+    assert attractiveness(oracle)[0, 0] == 1
+    assert attractiveness(oracle, min_best=0.02)[0].tolist() == [0, 0]
+
+
+@pytest.mark.parametrize("kw", [{}, {"scale": "table"}])
+def test_attractiveness_rejects_a_table_with_nothing_useful(kw):
     with pytest.raises(ValueError):
-        attractiveness(_oracle([[-1.0, 0.0]]))
+        attractiveness(_oracle([[-1.0, 0.0]]), **kw)
 
 
 def test_bad_arguments():

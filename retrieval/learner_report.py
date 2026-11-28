@@ -9,6 +9,10 @@ Reported per run:
   kept_between_rounds share of a query's top k still there one round later,
                       last 10 rounds (high = the ranking has locked in)
   ever_examined       share of memories examined at least once
+With `final_ranking: true`, also the top k of the ranking after all the
+feedback, without exploration or swaps:
+  final_alpha         its mean true attractiveness
+  final_new           share of it that was not in the first (prior) top k
 Reported for estimates, both learners on the SAME fixed-ranking log:
   error               mean |estimate - alpha| over cells shown at least 10 times
   above_1             share of those estimates larger than 1
@@ -29,7 +33,7 @@ import yaml
 from contracts import FeedbackLog, load_component
 from retrieval.exposure import attractiveness, pbm_gamma
 from retrieval.learners import estimate_gamma, naive_learner, pbm_learner
-from retrieval.loop import run_loop
+from retrieval.loop import prior_scores, ranking_scores, run_loop
 
 LAST = 10        # rounds used for the end-of-run measures
 MIN_SHOWN = 10   # impressions before an estimate is scored
@@ -52,13 +56,32 @@ def describe_run(log: FeedbackLog, alpha: np.ndarray, q_row: dict, m_col: dict,
     }
 
 
+def final_ranking(cfg: dict, memset, log: FeedbackLog, learner, on_grid: np.ndarray) -> dict:
+    """The top k after all feedback, compared with the top k of the prior."""
+    loop, k = cfg["loop"], cfg["loop"]["k"]
+    retriever = load_component(cfg["retriever"])()
+    retriever.fit(memset)
+    prior = prior_scores(retriever, memset)
+    estimate = None if learner is None else learner(log, memset.query_ids(), memset.memory_ids())
+    rule = {key: loop[key] for key in ("rule", "n0", "weight", "mix") if key in loop}
+    ids = memset.memory_ids()
+    alphas, new = [], []
+    for qi, scores in enumerate(ranking_scores(prior, estimate, **rule)):
+        top = np.lexsort((ids, -scores))[:k]
+        first = np.lexsort((ids, -prior[qi]))[:k]
+        alphas.append(on_grid[qi, top].mean())
+        new.append(len(set(top.tolist()) - set(first.tolist())) / len(top))
+    return {"final_alpha": float(np.mean(alphas)), "final_new": float(np.mean(new))}
+
+
 def run_seed(cfg: dict, roles: dict, model: str, seed: int) -> tuple[dict, bool]:
     memset = load_component(roles["memories"])(seed=seed, **cfg.get("memories", {}))
     oracle = load_component(roles["oracle"])(memset, seed=seed)
     ids = memset.query_ids(), memset.memory_ids()
     q_row = {int(q): i for i, q in enumerate(oracle.query_ids)}
     m_col = {int(m): j for j, m in enumerate(oracle.memory_ids)}
-    alpha = attractiveness(oracle)
+    alpha = attractiveness(oracle, cfg["loop"].get("alpha_scale", "query"),
+                           cfg["loop"].get("min_best", 0.0))
     on_grid = alpha[np.ix_([q_row[int(q)] for q in ids[0]], [m_col[int(m)] for m in ids[1]])]
 
     pbm = partial(pbm_learner, **cfg["pbm"])
@@ -68,6 +91,11 @@ def run_seed(cfg: dict, roles: dict, model: str, seed: int) -> tuple[dict, bool]
             for name, learner in learners.items()}
     row = {f"{name}:{k}": v for name, log in logs.items()
            for k, v in describe_run(log, alpha, q_row, m_col, len(memset.memories)).items()}
+
+    if cfg.get("final_ranking"):
+        for name, learner in learners.items():
+            values = final_ranking(cfg, memset, logs[name], learner, on_grid)
+            row.update({f"{name}:{k}": v for k, v in values.items()})
 
     for name, learner in (("naive", naive_learner), ("pbm", pbm)):
         est = learner(logs["fixed"], *ids)

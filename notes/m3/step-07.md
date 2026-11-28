@@ -61,10 +61,30 @@ About 103 swapped sessions per run. On PBM logs γ̂ is close to the truth on av
 
 The additive rule locks the top 10 completely. This is forced by its design: a shown memory's score can only rise and nothing outside the top 10 is ever shown, so the set cannot change. It is not evidence about the data. The learners can only reorder within the top 10, which these two measures do not see (NDCG from `evaluation/` would). The D-026 rule rotates memories too freely; the additive rule never lets a new one in. Measuring whether a correction recovers a buried memory needs some way for memories below the top k to be shown, which is a team decision.
 
-**Decisions.** D-030, D-031.
+**Mixed rule with exploration (D-032) and per-query α (D-033).** score = half the D-026 score + half the additive score, and in 10% of sessions a memory from below the top 10 is shown. Both values were fixed before running. Run with `experiments/rq2/learners_mixed.yaml`, which also sets `min_best: 0.02` (the numbers below are the same with 0). These numbers are **not comparable** with the tables above, because α changed too.
+
+| PBM exposure | Fixed ranking | Naive | PBM |
+|---|---|---|---|
+| Final top 10: true attractiveness | 0.750 | 0.695 | 0.717 |
+| Final top 10: share not in the starting top 10 | 0.00 | 0.57 | 0.50 |
+| Top 10 kept between rounds (last 10) | 0.98 | 0.68 | 0.92 |
+| Memories ever examined | 0.62 | 0.89 | 0.76 |
+
+| Cascade exposure | Fixed ranking | Naive | PBM |
+|---|---|---|---|
+| Final top 10: true attractiveness | 0.750 | 0.651 | 0.677 |
+| Final top 10: share not in the starting top 10 | 0.00 | 0.53 | 0.64 |
+| Top 10 kept between rounds (last 10) | 0.98 | 0.28 | 0.31 |
+| Memories ever examined | 0.30 | 0.43 | 0.39 |
+
+"Final top 10" is the ranking after all feedback, without exploration or swaps. The fixed ranking also explores, so it keeps slightly less than all of its top 10 between rounds. Estimate error on the same fixed-ranking log: naive 0.523 and PBM 0.238 on PBM logs, 0.651 and 0.605 on Cascade logs.
+
+What this shows on stubs: new memories can now enter, and PBM stays ahead of naive. Learning still ends with a slightly worse top 10 than not learning. A likely reason, untested, is that the stub cosine prior is already close to the stub oracle, leaving little to recover.
+
+**Decisions.** D-030 to D-033.
 
 **Limitations.** PBM cannot correct a memory that was never shown. With γ̂ = 1 for the first rounds, PBM behaves like naive until 20 swapped sessions exist. Not run on real memories or on Colab.
 
 **What the next person needs.**
 - Member 4: set `learner_pbm: retrieval.learners:pbm_learner` and `learner_naive: retrieval.learners:naive_learner` in your runner overrides. Your runner passes the true γ only to your stand-in.
-- Everyone running an RQ: settle the D-026 score first.
+- Everyone running an RQ: agree on the ranking rule (D-032) and `min_best` (D-033). `run_loop` defaults changed, so pin the settings in your config.
