@@ -142,10 +142,17 @@ def build(cfg: dict, episodes=None, seed: int | None = None) -> Bundle:
     return bundle
 
 
-def make_memories(episodes=None, seed: int = 0, n_memories: int | None = None,
-                  n_queries: int | None = None, config: str | None = None) -> MemorySet:
-    """The `memories` role in components.yaml. n_memories / n_queries are upper limits."""
-    bundle = build(load_config(config), episodes, seed)
+def make_memories(episodes=None, seed: int | None = None,
+                  n_memories: int | None = None, n_queries: int | None = None,
+                  config: str | None = None) -> MemorySet:
+    """The `memories` role in components.yaml. n_memories / n_queries are upper limits.
+
+    seed=None uses the config's seed, so this role and `python -m worldmodel.memory`
+    build the same queries (review of PR #14).
+    """
+    cfg = load_config(config)
+    seed = cfg["seed"] if seed is None else seed
+    bundle = build(cfg, episodes, seed)
     memset = bundle.memset
     rng = np.random.default_rng([seed, 23])
     for attr, limit in (("memories", n_memories), ("queries", n_queries)):

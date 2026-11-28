@@ -1,6 +1,6 @@
 # Paste each entry at the BOTTOM of DECISIONS.md before the commit that cites it.
 
-### D-023: Memory and query construction
+### D-050: Memory and query construction
 - Date: 2026-11-28
 - By: Member 2 and agent
 - Status: Proposed
@@ -10,7 +10,7 @@
 - Impact: worldmodel/memory.py; Members 3 and 4.
 - Commit:
 
-### D-024: Predictor design
+### D-051: Predictor design
 - Date: 2026-11-28
 - By: Member 2 and agent
 - Status: Proposed
@@ -20,7 +20,7 @@
 - Impact: prediction_error, oracle.
 - Commit:
 
-### D-025: Oracle utility
+### D-052: Oracle utility
 - Date: 2026-11-28
 - By: Member 2 and agent
 - Status: Proposed
@@ -30,7 +30,7 @@
 - Impact: Members 3 and 4.
 - Commit:
 
-### D-026: FAR-lite training
+### D-053: FAR-lite training
 - Date: 2026-11-28
 - By: Member 2 and agent
 - Status: Proposed
@@ -40,7 +40,7 @@
 - Impact: RQ2; Member 3.
 - Commit:
 
-### D-027: RQ1 protocol on a mock loop
+### D-054: RQ1 protocol on a mock loop
 - Date: 2026-11-28
 - By: Member 2 and agent
 - Status: Proposed
@@ -50,7 +50,7 @@
 - Impact: Replace before any result.
 - Commit:
 
-### D-028: Oracle table not published yet
+### D-055: Oracle table not published yet
 - Date: 2026-11-28
 - By: Member 2 and agent
 - Status: Proposed

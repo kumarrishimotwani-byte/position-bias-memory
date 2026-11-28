@@ -5,6 +5,7 @@ import copy
 import hashlib
 import json
 import os
+from pathlib import Path
 
 import numpy as np
 import torch
@@ -137,8 +138,11 @@ def train_world_model(bundle, verbose: bool = False) -> WorldModel:
 
 
 def _cache_key(bundle) -> str:
+    # the source of this file is part of the key, so a changed model
+    # definition cannot silently reuse an old checkpoint (review of PR #14)
     h = hashlib.sha1(json.dumps([bundle.seed, bundle.cfg["predictor"], bundle.cfg["memory"],
                                  bundle.cfg["split"]], sort_keys=True).encode())
+    h.update(Path(__file__).read_bytes())
     for e in bundle.splits["train"]:
         h.update(np.int64(e.episode_id).tobytes() + e.states.tobytes() + e.actions.tobytes())
     return h.hexdigest()[:16]

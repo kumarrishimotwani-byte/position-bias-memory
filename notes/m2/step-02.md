@@ -8,6 +8,6 @@
 
 **How to check it.** `python -m worldmodel.predictor` (about 3 minutes on 2 CPU cores).
 
-**Decisions.** D-024.
+**Decisions.** D-051.
 
 **What the next person needs.** KNOWN WEAKNESS: see step 8. Free Colab not yet verified.

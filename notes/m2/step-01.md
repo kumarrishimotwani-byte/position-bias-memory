@@ -14,6 +14,6 @@ Generate Member 1's dataset once (needs their `sim/` code):
 
 Then `python -m worldmodel.memory`.
 
-**Decisions.** D-023.
+**Decisions.** D-050.
 
 **What the next person needs.** A query is a single step (contract), so its embedding uses state and action only; a memory's embedding averages the same thing over its window. Episodes shorter than 4 steps give no memory (15 of 144).

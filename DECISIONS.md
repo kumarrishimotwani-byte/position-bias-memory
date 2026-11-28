@@ -511,6 +511,29 @@ table. Fix any mismatch before this entry is Accepted.
   - eta, n0, weight and min_best must be finite.
 - Alternatives: keep the error and make every caller filter such slices.
 - Impact: retrieval/exposure.py, loop.py. Earlier configs give the same output.
+> **Member 2's decisions were renumbered on 2026-11-28** to clear the clash with
+> Members 3 and 4: D-023 to D-031 became D-050 to D-058, in order. Commit messages and
+> some step notes written before that date cite the old numbers. Members 3 and 4 keep
+> D-021 to D-034; Member 1 keeps D-040.
+
+### D-050: Memory and query construction
+- Date: 2026-11-28
+- By: Member 2 and agent
+- Status: Proposed
+- Context: The Memory and Query contracts leave the window size, splits and embedding open.
+- Decision: Windows of 4 steps, stride 2. A fixed seeded embedding of (state, action), averaged over a memory's steps. Disjoint episode splits inside every phase: predictor 50%, memory 25%, queries 15%, FAR training 10%.
+- Alternatives: Learned embeddings; padding short episodes.
+- Impact: worldmodel/memory.py; Members 3 and 4.
+- Commit:
+
+### D-051: Predictor design
+- Date: 2026-11-28
+- By: Member 2 and agent
+- Status: Proposed
+- Context: The predictor must accept any number of memories, including none.
+- Decision: Attention over memory transitions with a null slot, EMA target, variance term. Training contexts come from drives close in time and at random; regime labels are not read. Order inside top-k has no effect.
+- Alternatives: Position-weighted context.
+- Impact: prediction_error, oracle.
 - Commit:
 
 ### D-035: Step 9 integration of retrieval with the components on main
