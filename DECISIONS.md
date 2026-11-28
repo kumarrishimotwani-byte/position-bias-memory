@@ -249,3 +249,45 @@ table. Fix any mismatch before this entry is Accepted.
 - Impact: retrieval/loop.py, panel.py, loop_report.py;
   experiments/rq2/loop.yaml; Members 1, 2 and 4. No contract change.
 - Commit:
+
+### D-029: Naive feedback learner
+- Date: 2026-11-28
+- By: Member 3 and agent (step 6)
+- Status: Proposed
+- Context: RQ1 and RQ2 need the uncorrected baseline. Ids D-027 and D-028 are
+  used on Member 2's branches, so Member 3 continues at D-029.
+- Decision: alpha = clicks / impressions per (query, memory), NaN if never
+  shown; `evidence` = impressions. Reads clicks and ranks only.
+- Alternatives: MemRL-style incremental value updates.
+- Impact: retrieval/learners.py; replaces the naive stand-in of D-014 and
+  Member 2's mock learner of D-027.
+- Commit:
+
+### D-030: PBM propensity correction with gamma from randomised swaps
+- Date: 2026-11-28
+- By: Member 3 and agent (step 7)
+- Status: Proposed
+- Context: the correction needs examination probabilities that a real system
+  would have to estimate.
+- Decision:
+  - alpha = clicks / sum of gamma_hat(rank) over impressions (ratio form), not
+    clipped; `evidence` = that sum.
+  - gamma_hat comes from the log so far: P(click) = gamma[rank shown] *
+    a[original rank], fitted to all impressions by alternating updates, with
+    gamma[1] = 1. Original ranks are recovered from the swapped pairs.
+  - gamma_hat = 1 until 20 swapped sessions exist; a rank not connected to
+    rank 1 by swaps keeps 1; values are clipped to [0.05, 1].
+  - Settings were fixed before any run.
+- Alternatives: inverse propensity scoring, mean of click / gamma_hat; a
+  separate calibration run for gamma; ratios against rank 1 only.
+- Observed (stub data, 5 seeds, 50 rounds): PBM beats naive on estimate error
+  (0.22 against 0.45 on PBM logs) and on the true attractiveness of the top k
+  (0.58 against 0.44). Both learner loops show LESS attractive memories than
+  the fixed ranking (0.65), and keep fewer of the top k between rounds (naive
+  0.33, PBM 0.63), as Member 4 reported in the review of PR #13. This comes
+  from the D-026 score, not from these estimators alone, and needs a team
+  decision before RQ1 or RQ2. On Cascade logs gamma_hat falls to the floor at
+  low ranks.
+- Impact: retrieval/learners.py, learner_report.py;
+  experiments/rq2/learners.yaml. No contract change.
+- Commit:
