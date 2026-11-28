@@ -64,6 +64,7 @@ changing the plotted prediction-error gap.
 To check the connection to Member 4's runner after it is available in your
 checkout, copy the stub config and set
 `backend: evaluation.rq3_adapter:rq3_backend` in the copy. Keep
-`source: stub` for that check. The real run remains pending Member 2's
-oracle validation and a closed-loop adapter that supplies Member 3's
-memory set, retriever, and learner.
+`source: stub` for that check. Member 2's checksummed seed-7 oracle in
+PR #24 belongs to a fixed corpus. The real sweep needs evidence that the
+oracle is valid across the configured schedules, plus a closed-loop
+adapter that supplies Member 3's memory set, retriever, and learner.

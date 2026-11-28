@@ -40,10 +40,11 @@ Across all query-memory pairs, the useful fractions were 0.332 in the
 same regime and 0.329 across regimes. These checks support keeping the
 oracle validation open. They do not measure feedback learning.
 
-**What the next person needs.** Member 2's step 8 review notes withhold the
-oracle pending reproducibility and validation. Before reporting RQ3,
-agree on how to compare prediction errors across schedules and how the
-feedback loop receives memories and queries in time order (D-040). In
+**What the next person needs.** Member 2 published a checksummed seed-7
+oracle in PR #24 for its fixed corpus. Its documented regime difference
+is small. Before reporting RQ3, agree on comparable prediction errors
+across schedules and how the feedback loop receives memories and
+queries in time order (D-040). In
 the current loop every round includes queries from all phases. Use the
 oracle top-`k` ranking as a reference defined by marginal single-memory
 utility, since a set of memories can have interacting effects.
