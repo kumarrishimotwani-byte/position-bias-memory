@@ -457,7 +457,7 @@ table. Fix any mismatch before this entry is Accepted.
   with the log, so by round 5 of a 60-round run 99.5% of examined memories
   were graded helpful (100% by the end). The "reinforced" RQ4 conditions
   therefore measured "everything examined is helpful", not a grader that
-  favours familiar memories. (Renumbered from D-029: Members 1-3 use
+  favours familiar memories. (Renumbered from D-070: Members 1-3 use
   D-021 to D-058, so Member 4 uses D-07x from here on.)
 - Decision: p = leniency * (1 + reinforce * f), with f = prior retrievals of
   the memory / (1 + prior retrievals of the most-retrieved memory so far), so
