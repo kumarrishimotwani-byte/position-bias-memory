@@ -647,3 +647,21 @@ table. Fix any mismatch before this entry is Accepted.
 - Impact: evaluation/closed_loop.py, runner.py, plots.py;
   experiments/rq4/stub_closed_loop.yaml; depends on PR #13.
 - Commit:
+
+### D-072: Closed-loop RQ4 pins every run_loop setting in its config
+- Date: 2026-11-28
+- By: Member 4 and agent
+- Status: Proposed
+- Context: Member 3 changed run_loop's defaults on main (rule mixed,
+  explore_prob 0.1, alpha_scale query). The closed-loop RQ4 relied on the
+  defaults, so its numbers would have changed silently.
+- Decision: evaluation/closed_loop.py passes every key of the config's
+  `loop:` section (except `run` and `retriever`) to run_loop, and rejects
+  keys run_loop does not accept. experiments/rq4/stub_closed_loop.yaml pins
+  rule: blend, explore_prob: 0.0, alpha_scale: table and n0: 2.0; with them
+  the committed results reproduce byte for byte on the new loop. Running
+  RQ4 under the new rules is a separate config, not a silent default change.
+- Alternatives: following run_loop's defaults (results would drift with
+  every upstream change).
+- Impact: evaluation/closed_loop.py; experiments/rq4/*closed_loop.yaml.
+- Commit:

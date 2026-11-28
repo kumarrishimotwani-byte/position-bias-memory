@@ -4,7 +4,8 @@ rq: rq4
 seeds: [0]
 memories: {n_memories: 40, n_queries: 5}
 feedback: {n_rounds: 8, k: 5, exposure_model: pbm, eta: 1.0, swap_prob: 0.1}
-loop: {run: "retrieval.loop:run_loop", retriever: "retrieval.retrievers:CosineRetriever", n0: 2.0}
+loop: {run: "retrieval.loop:run_loop", retriever: "retrieval.retrievers:CosineRetriever", n0: 2.0,
+       rule: blend, explore_prob: 0.0, alpha_scale: table}
 checkpoints: [2, 7]
 metrics_k: 5
 methods: [naive, pbm, cascade, lucid, naive_fixed, oracle]

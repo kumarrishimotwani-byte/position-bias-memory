@@ -16,7 +16,10 @@ Config, in addition to the runner's keys:
     loop:
       run: retrieval.loop:run_loop             # Member 3, step 5
       retriever: retrieval.retrievers:CosineRetriever
-      n0: 2.0
+      n0: 2.0                 # every other key is passed to run_loop as is,
+      rule: blend             # e.g. rule, explore_prob, alpha_scale (D-072)
+      explore_prob: 0.0
+      alpha_scale: table
 
 Methods: naive, pbm, cascade, lucid each drive their own loop (same seed, so
 they share randomness). `naive_fixed` is the naive estimate from a loop with no learner (the retriever's
@@ -26,6 +29,7 @@ is still oracle-based (D-016) until Member 3's step 7 and Member 2's step 8.
 """
 from __future__ import annotations
 
+import inspect
 from functools import partial
 
 import numpy as np
@@ -90,9 +94,16 @@ def run_condition_closed(c: dict, roles: dict, condition: str, seed: int) -> lis
     verify = oracle_verifier(oracle, noise=vcfg.get("noise", 0.1), seed=seed)
     est = _estimators(c, roles, oracle, gamma, verify)
 
+    # Every ranking setting of run_loop comes from the config, so a change of
+    # run_loop's defaults on main cannot silently change a result (D-072).
+    settings = {key: v for key, v in loop_cfg.items() if key not in ("run", "retriever")}
+    accepted = set(inspect.signature(run_loop).parameters)
+    unknown = set(settings) - accepted
+    if unknown:
+        raise ValueError(f"loop settings not accepted by {loop_cfg.get('run')}: {sorted(unknown)}")
     loop_kwargs = dict(n_rounds=fb["n_rounds"], k=k, exposure_model=fb.get("exposure_model", "pbm"),
                        eta=fb.get("eta", 1.0), swap_prob=fb.get("swap_prob", 0.1),
-                       n0=loop_cfg.get("n0", 2.0), grade=grade, seed=seed)
+                       grade=grade, seed=seed, **settings)
     stub = (any(_is_stub(roles[r]) for r in ("memories", "oracle"))
             or "stub" in {memset.source, oracle.source})
     checkpoints = c.get("checkpoints", [fb["n_rounds"] - 1])

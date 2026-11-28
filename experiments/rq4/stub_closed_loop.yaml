@@ -16,6 +16,11 @@ loop:
   run: retrieval.loop:run_loop
   retriever: retrieval.retrievers:CosineRetriever
   n0: 2.0
+  # Pinned to the behaviour these results were produced with (D-072).
+  # run_loop's defaults on main became rule=mixed, explore_prob=0.1, alpha_scale=query.
+  rule: blend
+  explore_prob: 0.0
+  alpha_scale: table
 checkpoints: [4, 14, 29, 59]
 metrics_k: 5
 methods: [naive, pbm, cascade, lucid, naive_fixed, oracle]

@@ -42,3 +42,20 @@ def test_round_level_grading_changes_later_rankings():
     r0 = clean.round == 0
     assert np.array_equal(clean.memory_id[r0], graded.memory_id[r0])  # same start
     assert not np.array_equal(clean.memory_id[~r0], graded.memory_id[~r0])  # loop reacts
+
+
+def test_loop_settings_are_passed_and_unknown_ones_rejected(tmp_path):
+    """D-072: run_loop settings come from the config; a typo must fail loudly."""
+    import yaml
+    cfg = yaml.safe_load(open(CFG))
+    cfg["loop"]["not_a_setting"] = 1
+    p = tmp_path / "bad.yaml"
+    p.write_text(yaml.safe_dump(cfg))
+    with pytest.raises(ValueError, match="not_a_setting"):
+        run(str(p), out_dir=str(tmp_path / "out"), plot=False)
+    cfg["loop"].pop("not_a_setting")
+    cfg["loop"]["rule"] = "mixed"  # a different, valid rule changes the result
+    p.write_text(yaml.safe_dump(cfg))
+    mixed, _ = run(str(p), out_dir=str(tmp_path / "m"), plot=False)
+    blend, _ = run(CFG, out_dir=str(tmp_path / "b"), plot=False)
+    assert [r.values for r in mixed] != [r.values for r in blend]
