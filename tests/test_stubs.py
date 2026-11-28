@@ -135,8 +135,14 @@ def test_panels_render(panel):
 
 
 def test_components_yaml_loads():
+    """Every role loads. The retriever role may be any class obeying the Retriever
+    contract, so swapping the stub for a real retriever does not fail this test."""
     comps = load_components("experiments/components.yaml")
-    assert comps["retriever"] is RandomRetriever
+    retriever = comps["retriever"]()
+    assert isinstance(retriever, Retriever)
+    ms = make_synthetic_memories(n_memories=20, n_queries=2, seed=0)
+    retriever.fit(ms)
+    retriever.retrieve(ms.queries[0], k=5).validate()
 
 
 def test_feedback_k1_with_swaps(oracle):
