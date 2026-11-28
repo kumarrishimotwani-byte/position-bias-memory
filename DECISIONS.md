@@ -469,6 +469,144 @@ table. Fix any mismatch before this entry is Accepted.
   experiments/rq2/loop.yaml; Members 1, 2 and 4. No contract change.
 - Commit:
 
+### D-029: Naive feedback learner
+- Date: 2026-11-28
+- By: Member 3 and agent (step 6)
+- Status: Proposed
+- Context: RQ1 and RQ2 need the uncorrected baseline. Ids D-027 and D-028 are
+  used on Member 2's branches, so Member 3 continues at D-029.
+- Decision: alpha = clicks / impressions per (query, memory), NaN if never
+  shown; `evidence` = impressions. Reads clicks and ranks only.
+- Alternatives: MemRL-style incremental value updates.
+- Impact: retrieval/learners.py; replaces the naive stand-in of D-014 and
+  Member 2's mock learner of D-027.
+- Commit:
+
+### D-030: PBM propensity correction with gamma from randomised swaps
+- Date: 2026-11-28
+- By: Member 3 and agent (step 7)
+- Status: Proposed
+- Context: the correction needs examination probabilities that a real system
+  would have to estimate.
+- Decision:
+  - alpha = clicks / sum of gamma_hat(rank) over impressions (ratio form), not
+    clipped; `evidence` = that sum.
+  - gamma_hat comes from the log so far: P(click) = gamma[rank shown] *
+    a[original rank], fitted to all impressions by alternating updates, with
+    gamma[1] = 1. Original ranks are recovered from the swapped pairs.
+  - gamma_hat = 1 until 20 swapped sessions exist; a rank not connected to
+    rank 1 by swaps keeps 1; values are clipped to [0.05, 1].
+  - Settings were fixed before any run.
+- Alternatives: inverse propensity scoring, mean of click / gamma_hat; a
+  separate calibration run for gamma; ratios against rank 1 only.
+- Observed (stub data, 5 seeds, 50 rounds): PBM beats naive on estimate error
+  (0.22 against 0.45 on PBM logs) and on the true attractiveness of the top k
+  (0.58 against 0.44). Both learner loops show LESS attractive memories than
+  the fixed ranking (0.65), and keep fewer of the top k between rounds (naive
+  0.33, PBM 0.63), as Member 4 reported in the review of PR #13. This comes
+  from the D-026 score, not from these estimators alone, and needs a team
+  decision before RQ1 or RQ2. On Cascade logs gamma_hat falls to the floor at
+  low ranks.
+- Impact: retrieval/learners.py, learner_report.py;
+  experiments/rq2/learners.yaml. No contract change.
+- Commit:
+
+### D-031: Second ranking rule, reported alongside the D-026 rule
+- Date: 2026-11-28
+- By: Member 3 and agent
+- Status: Proposed (needs Members 2 and 4; RQ1, RQ2 and RQ4 use the loop)
+- Context: under the D-026 score a memory that was shown tends to fall below
+  unshown ones, so the stub loop spreads exposure instead of entrenching it
+  (review of PR #13; D-030). The proposal describes credited memories ranking
+  higher the next time.
+- Decision:
+  - run_loop takes rule = "blend" (the D-026 score, still the default) or
+    "additive": score = prior + w * estimate, where a memory with no estimate
+    gets no bonus. n0 is not used by the additive rule.
+  - w = 1.0, the value in Member 2's stand-in loop (D-027), fixed before the
+    first run and not tuned. PBM estimates above 1 are not clipped.
+  - Every comparison reports both rules. Earlier results are kept.
+- Alternatives: replacing the D-026 rule; lowering the prior's scale; a score
+  that grows with the number of clicks.
+- Note: this rule was added after seeing the D-026 results.
+- Observed (stub data, 5 seeds): the additive rule freezes the set of shown
+  memories. Bonuses are never negative and only the top k are shown, so no
+  other memory can ever enter; top-k attractiveness equals the fixed ranking
+  and every top k is kept between rounds, for naive and PBM alike. This
+  follows from the design, not from the data. It only reorders within the top
+  k. Neither rule alone tests whether a correction can recover a buried memory.
+- Impact: retrieval/loop.py; experiments/rq2/learners_additive.yaml.
+- Commit:
+
+### D-032: Mixed ranking rule with guaranteed exploration below the top k
+- Date: 2026-11-28
+- By: Member 3 and agent
+- Status: Proposed (needs Members 2 and 4; RQ1, RQ2 and RQ4 use the loop)
+- Context: the D-026 rule rotates memories too freely and the D-031 rule never
+  lets a new memory into the top k.
+- Decision:
+  - rule = "mixed" (new default): (1 - mix) * blend + mix * additive, mix = 0.5.
+    A shown, unclicked memory can fall, but never below mix * prior.
+  - explore_prob = 0.1 (new default): in that share of sessions, one randomly
+    chosen rank shows a memory drawn uniformly from below the top k, replacing
+    the memory there. It applies to every rule, uses its own random stream and
+    happens before the rank swap, so swaps stay random with respect to it.
+  - Both values were fixed before the first run. "blend", "additive" and
+    explore_prob = 0 remain available; earlier configs pin them.
+- Alternatives: exploration only into rank k (rarely examined); inserting and
+  shifting lower ranks; a score that grows with the number of clicks.
+- Note: designed after seeing the D-026 and D-031 results.
+- Limitation: the Feedback contract has no column marking explored rows.
+- Observed (stub data, 5 seeds, PBM exposure): new memories enter the final top
+  10 (57% naive, 50% PBM). Learning still does not beat the fixed ranking: true
+  attractiveness of the final top 10 is 0.750 fixed, 0.695 naive, 0.717 PBM.
+- Impact: retrieval/loop.py, learner_report.py; experiments/rq2/. Changes the
+  defaults of run_loop, which Member 4's closed loop calls.
+- Commit:
+
+### D-033: Attractiveness scaled within each query
+- Date: 2026-11-28
+- By: Member 3 and agent
+- Status: Proposed (changes D-025)
+- Context: on Member 2's unpublished table, dividing by the largest utility in
+  the table left 4.7% of queries with any memory clicked with probability above
+  0.1.
+- Decision: alpha = max(0, utility) / largest utility FOR THAT QUERY
+  (alpha_scale = "query", new default). A query whose best utility is not above
+  min_best (default 0) gets no clicks. "table" keeps the D-025 formula and
+  earlier configs pin it.
+- Alternatives: the D-025 formula; clipping large utilities; a fixed utility
+  value that maps to alpha = 1.
+- Consequence: differences in usefulness BETWEEN queries are lost, and with
+  min_best = 0 a query whose best utility is tiny still gets alpha = 1 for that
+  memory. Member 2 treats utility above 0.02 as useful; whether to set min_best
+  to that is a team decision.
+- Observed on the unpublished table (commit 4bc8953; 170 queries, 20 rounds,
+  k = 5, PBM learner): clicks rise from 81 to 4585 in 3400 sessions. 60 queries
+  have a best utility between 0 and 0.02; with min_best = 0.02 there are 2175
+  clicks.
+- Setting for experiments: experiments/rq2/learners_mixed.yaml uses
+  min_best = 0.02 (chosen by Member 3, after the counts above; Member 2 has not
+  yet agreed). The run_loop default stays 0. The stub results of that config are
+  the same at 0 and 0.02.
+- Impact: retrieval/exposure.py, loop.py, learner_report.py.
+- Commit:
+
+### D-034: Zero clicks when nothing is useful; numeric settings must be finite
+- Date: 2026-11-28
+- By: Member 3 and agent
+- Status: Proposed (changes D-025 and D-033)
+- Context: Member 1's reviews of PRs #13 and #20. A contract-valid oracle with
+  no positive utility stopped the loop, and weight = inf produced inf and nan
+  scores.
+- Decision:
+  - attractiveness returns zeros, instead of raising, when no query (or the
+    whole table) has utility above min_best. Memories are still examined.
+  - eta, n0, weight and min_best must be finite.
+- Alternatives: keep the error and make every caller filter such slices.
+- Impact: retrieval/exposure.py, loop.py. Earlier configs give the same output.
+- Commit:
+
 ### D-070: Bounded familiarity term in the self-grading injector
 - Date: 2026-11-28
 - By: Member 4 and agent
