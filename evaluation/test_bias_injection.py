@@ -54,7 +54,7 @@ def test_rejects_bad_probabilities(log):
 
 
 def test_reinforced_leniency_is_bounded_on_long_logs():
-    """D-029: the boost must not saturate to 'always helpful' as the log grows."""
+    """D-070: the boost must not saturate to 'always helpful' as the log grows."""
     ms = make_synthetic_memories(n_memories=60, n_queries=8, seed=5)
     long_log = make_synthetic_feedback(make_synthetic_oracle(ms, seed=5), n_rounds=400, k=8,
                                        eta=0.0, seed=5)
