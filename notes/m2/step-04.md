@@ -1,0 +1,15 @@
+# Step 4: oracle utility
+
+**What we are doing.** For every (query, memory) pair, how much that memory alone lowers the error.
+
+**Why.** These are the relevance judgments NDCG is scored against.
+
+**Example.** Error 0.50 without a memory and 0.30 with it gives u = +0.20.
+
+**What I built.** `worldmodel/oracle.py`: `make_oracle`, `make_verifier`, sanity report.
+
+**How to check it.** `python -m worldmodel.oracle`.
+
+**Decisions.** D-025.
+
+**What the next person needs.** DO NOT use the real table yet (see step 8). Utilities can be negative; Member 4's NDCG already clips them.
