@@ -671,6 +671,17 @@ table. Fix any mismatch before this entry is Accepted.
 - Impact: worldmodel/rq1_report.py, rq1_loop.py, notes/m2/step-09.md, paper/member2-rq1.tex.
   No contract change.
 
+### D-011: Common-map poster comparison
+- Date: 2026-11-19
+- By: Member 1 and agent
+- Status: Accepted
+- Context: A poster reader needs to see what changes when a regime recurs.
+- Decision: Show a simulator-generated route next to the three hazard
+  overlays on the same seeded map.
+- Alternatives: Use different terrains for each illustrated regime.
+- Impact: Member 1 poster visual and simulator methods handoff.
+- Commit: Recorded in Git by the D-011 commit message.
+
 ### D-036: RQ2 design, fixed before the first run (stub rehearsal)
 - Date: 2026-11-28
 - By: Member 3 and agent (step 10 rehearsal)
