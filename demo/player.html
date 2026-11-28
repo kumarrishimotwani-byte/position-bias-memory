@@ -22,6 +22,8 @@
   output {{ min-width: 58px; padding-left: 3px; font: .85rem ui-monospace, monospace; white-space: nowrap; }}
   img {{ display: block; width: 100%; height: auto; }}
   footer {{ padding: 11px 8px 22px; font-size: .82rem; color: #47596b; }}
+  .replay-note {{ margin: 0 8px 12px; font-size: .9rem; color: #47596b; }}
+  .replay-note:empty {{ display: none; }}
   @media (max-width: 520px) {{ label {{ margin-left: 0; }} .controls {{ gap: 6px; }} }}
 </style>
 <main>
@@ -29,6 +31,7 @@
     <h1>Rover memory replay</h1>
     <div class="source">{source}</div>
   </header>
+  <p class="replay-note">{replay_note}</p>
   <section class="shell" aria-label="Rover replay">
     <div class="controls">
       <button id="play" type="button">Play</button>

@@ -7,38 +7,44 @@ and scorer, and connect the configured panel functions to the demo.
 rewriting the simulator or the demo. For example, the prediction panel
 receives the same frame state whether it plots test data or real predictions.
 
-**What I built.** The real episodes can be loaded through
-`contracts.load_episodes`. The demo uses the panel roles in
-`experiments/components.yaml`. The RQ3 smoke run also drives the shared
-synthetic feedback and prediction components and checks the real task scorer.
+**What I built.** The standard replay loads the panel roles in
+`experiments/components.yaml`. The `--team-replay` mode connects Member 2's
+trained world model and prediction panel, Member 3's closed feedback loop and
+ranking panel, and Member 4's metrics panel. It uses one drive from the world
+model's held-out query-episode split. Member 3's cosine retriever and naive
+learner rerank all queries from that drive each feedback round. The rover
+frame for step `t` shows that step's query in feedback round `t`. The
+prediction panel receives the exact memory IDs shown in the ranking panel.
+The metrics panel plots mean NDCG over the drive's shown rankings in each
+round and cumulative Gini over the same feedback log. The last frame retains
+the latest retrieval and stops making predictions.
 
-**How to check it.** Follow the generation and demo commands in the simulator
-and demo notes. Run the stub command in `experiments/rq3/MEMBER1.md`.
-
-**Decisions.** D-012 defines the evidence required before a run is labeled
-as real.
-
-**Verified with Member 4.** On the combined checkout with Member 4's
-`92d19cd`, the live metrics renderer accepts the saved runner records in
-the rover replay. The preview uses a simulator episode and labels the
-metrics, ranking, and prediction panels as stub data.
-
-To reproduce once the metrics panel is in the checkout, copy
-`experiments/components.yaml` to `data/member1/demo-components.yaml` and set
-`panel_metrics: evaluation.panel:render` in that copy. Run from the repo root:
+**How to check it.** In a checkout with the team modules and their
+dependencies from `requirements.txt` and `worldmodel/requirements.txt`, run
+from the repository root:
 
 ```sh
 python -m sim.dataset generate --output data/member1/episodes.npz
-python -m evaluation.runner --config experiments/rq4/panel.yaml --out-dir data/member1/team-preview
-python -m demo --episodes data/member1/episodes.npz --episode-id 12 \
+python -m demo --team-replay --episodes data/member1/episodes.npz \
   --sim-config experiments/member1-simulator.json \
-  --components data/member1/demo-components.yaml \
-  --metrics-csv data/member1/team-preview/stub_panel_metrics.csv \
-  --output data/member1/team-preview/poster-demo-member4-stub-data.html
+  --output data/member1/team-preview/poster-demo-team-provisional.html
 ```
 
-**What the next person needs.** The full replay also needs the Member 2
-prediction panel, the Member 3 ranking panel, and experiment data aligned
-to their feedback rounds. Use the full replay's `frame_data(step)` callback
-for these round mappings. The CLI preview maps the rover step to the round
-and passes one condition's metrics records to the configured panels.
+Open the self-contained HTML. Look for the provisional-oracle notice above
+the controls. The default seed and episode set select episode 5. A different
+`--episode-id` must be in the query split. Use `--worldmodel-config` to supply
+another Member 2 config. The model trains or loads from its cache according
+to that config. The stock demo can still run independently with the stub
+panels. `--metrics-csv` supports a single condition from a separate runner
+for the standard replay.
+
+**Decisions.** D-012 defines the evidence required for experimental results.
+The team replay is a single-drive integration preview using Member 2's
+provisional oracle. Its metrics describe the shown feedback interaction.
+RQ3 readiness and evaluation are tracked in step 10.
+
+**What the next person needs.** `demo.team_replay.build_team_replay` returns the
+selected episode, the three renderers, and the `frame_data(step)` callback.
+Use that callback with `demo.shell.write_demo` to export the same replay from
+Python. For a different run, supply the feedback log, per-round metrics,
+query ID and shown memory IDs from that run in the callback.
