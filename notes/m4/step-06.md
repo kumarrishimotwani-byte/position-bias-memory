@@ -31,3 +31,11 @@ numbers) and stub labelling.
 - Member 1: point `backend:` in `experiments/rq3/member1.yaml` at
   `evaluation.rq3_adapter:rq3_backend` once the real roles are in
   components.yaml.
+
+**Update (D-073, review of #7):** the RQ3 adapter now has two paths.
+- **Closed loop:** used when the component file has a `loop` role. It runs
+  Member 3's `run_loop` with the configured retriever and naive learner, and
+  scores the *deployed policy*: the ranking the loop would show next. See
+  `evaluation/policy.py`.
+- **Replay:** without a `loop` role, the fixed-log path remains. It is always
+  labelled stub.
