@@ -12,6 +12,6 @@
 
 **MOCK run (not a result, Member 2's laptop).** Mean error: naive 3.95, cosine 3.92, oracle 3.58. Naive minus cosine goes from -0.02 (first half) to +0.08 (second half). The predictor is weak and the loop is a stand-in, so this does not answer RQ1.
 
-**Decisions.** D-027.
+**Decisions.** D-054.
 
 **What the next person needs.** Replace `MockLoop` with Member 3's loop and learner.
