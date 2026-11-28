@@ -1,6 +1,8 @@
 """Member 4 step 6: the runner reproduces from a config and labels stub output."""
 import os
 
+import numpy as np
+
 import pytest
 
 from contracts import load_records
@@ -124,3 +126,106 @@ def test_rq3_adapter_rejects_real_factory_without_episodes(tmp_path):
 def no_episode_factory(seed=0):
     from stubs.synthetic_memories import make_synthetic_memories
     return make_synthetic_memories(seed=seed)
+
+
+# ---- PR #7 re-review: RQ3 adapter on the real feedback loop --------------------
+def _case(k=3, rounds=6, seed=0):
+    from types import SimpleNamespace
+
+    from contracts import MetricsRecord
+    case = SimpleNamespace(k=k, examination_decay=1.0, seed=seed, rounds=rounds)
+    case.record = lambda m, v, source: MetricsRecord(m, rounds - 1, k, v, "t", seed, source)
+    return case
+
+
+def real_memories(seed=0, **kwargs):
+    """Stub data relabelled real, to test that real inputs are NOT over-labelled stub."""
+    from stubs.synthetic_memories import make_synthetic_memories
+    kwargs.pop("episodes", None)
+    ms = make_synthetic_memories(n_memories=30, n_queries=4, seed=seed)
+    ms.source = "real"
+    return ms
+
+
+def real_oracle(memset, seed=0):
+    from stubs.synthetic_oracle import make_synthetic_oracle
+    o = make_synthetic_oracle(memset, seed=seed)
+    o.source = "real"
+    return o
+
+
+def real_prediction_error(query, ranking, k, oracle):
+    from stubs.prediction_error import prediction_error
+    return prediction_error(query, ranking, k, oracle)
+
+
+def _closed_components(tmp_path, **extra):
+    roles = dict(loop="retrieval.loop:run_loop", retriever="retrieval.retrievers:CosineRetriever",
+                 learner_naive="retrieval.learners:naive_learner",
+                 loop_settings={"rule": "blend", "explore_prob": 0.0, "alpha_scale": "table"})
+    roles.update(extra)
+    return _components(tmp_path, **roles)
+
+
+def test_rq3_closed_loop_scores_the_deployed_policy(tmp_path):
+    import yaml
+
+    from contracts import Ranking, load_component
+    from evaluation.rq3_adapter import rq3_backend
+    from retrieval.learners import naive_learner
+    from retrieval.loop import prior_scores, ranking_scores, run_loop
+    from retrieval.retrievers import CosineRetriever
+
+    comps = _closed_components(tmp_path, memories="evaluation.test_runner:real_memories",
+                               oracle="evaluation.test_runner:real_oracle",
+                               prediction_error="evaluation.test_runner:real_prediction_error")
+    case = _case()
+    recs = {r.method: r for r in rq3_backend(case, episodes=["e"], components=comps)}
+
+    # Independent recomputation of what the loop would show after its last round.
+    ms, settings = real_memories(), yaml.safe_load(open(comps))["loop_settings"]
+    o = real_oracle(ms)
+    learner = lambda log, q, m: naive_learner(log, q, m)
+    log = run_loop(ms, o, CosineRetriever(), n_rounds=case.rounds, k=case.k, eta=1.0,
+                   learner=learner, seed=case.seed, swap_prob=0.1, **settings)
+    est = naive_learner(log, ms.query_ids(), ms.memory_ids())
+    r = CosineRetriever()
+    r.fit(ms)
+    policy = ranking_scores(prior_scores(r, ms), est, rule="blend", n0=2.0)
+    errs = []
+    for i, q in enumerate(ms.queries):
+        ids = ms.memory_ids()[np.lexsort((ms.memory_ids(), -policy[i]))][:case.k]
+        errs.append(real_prediction_error(q, Ranking(q.query_id, ids, np.linspace(1, 0, case.k),
+                                                     "x"), case.k, o))
+    assert recs["naive"].values["prediction_error"] == pytest.approx(np.mean(errs))
+    assert {r.source for r in recs.values()} == {"real"}  # real inputs are not over-labelled
+
+
+def test_rq3_closed_loop_with_stub_inputs_is_stub(tmp_path):
+    from evaluation.rq3_adapter import rq3_backend
+    recs = rq3_backend(_case(), episodes=[], components=_closed_components(tmp_path))
+    assert {r.source for r in recs} == {"stub"}
+
+
+def test_rq3_closed_loop_rejects_bad_settings_and_missing_retriever(tmp_path):
+    import yaml
+
+    from evaluation.rq3_adapter import rq3_backend
+    bad = _closed_components(tmp_path, loop_settings={"rule": "blend", "typo_setting": 1})
+    with pytest.raises(ValueError, match="typo_setting"):
+        rq3_backend(_case(), episodes=[], components=bad)
+    roles = yaml.safe_load(open(_closed_components(tmp_path)))
+    roles.pop("retriever")
+    p = tmp_path / "no_retriever.yaml"
+    p.write_text(yaml.safe_dump(roles))
+    with pytest.raises(ValueError, match="retriever"):
+        rq3_backend(_case(), episodes=[], components=str(p))
+
+
+def test_rq3_replay_path_is_always_stub(tmp_path):
+    from evaluation.rq3_adapter import rq3_backend
+    comps = _components(tmp_path, memories="evaluation.test_runner:real_memories",
+                        oracle="evaluation.test_runner:real_oracle",
+                        prediction_error="evaluation.test_runner:real_prediction_error")
+    recs = rq3_backend(_case(), episodes=[], components=comps)
+    assert {r.source for r in recs} == {"stub"}  # fixed-log replay is never a real result

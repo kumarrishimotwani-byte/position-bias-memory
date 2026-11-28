@@ -664,4 +664,28 @@ table. Fix any mismatch before this entry is Accepted.
 - Alternatives: following run_loop's defaults (results would drift with
   every upstream change).
 - Impact: evaluation/closed_loop.py; experiments/rq4/*closed_loop.yaml.
+
+### D-073: Score the deployed policy; RQ3 adapter closed-loop path
+- Date: 2026-11-28
+- By: Member 4 and agent
+- Status: Proposed
+- Context: Member 1's reviews of #7 and #18. The RQ3 adapter called the
+  feedback role with the oracle only, so it could not use Member 3's
+  run_loop (memset, oracle, retriever, learner), and both the adapter and the
+  closed-loop runner scored the learner's raw estimate, while the loop shows
+  ranking_scores(prior, estimate, rule, ...). That compared post-hoc
+  inferences, not the deployed adaptive and frozen rankings.
+- Decision: evaluation/policy.py defines the deployed policy at a checkpoint
+  as ranking_scores(prior, estimate, rule, n0, weight, mix) on the memory
+  set's grid: the ordering shown next, before exploration and swaps. The
+  RQ3 adapter takes a closed-loop path when the component file has a `loop`
+  role: it passes the configured retriever, naive learner and optional
+  `loop_settings` to run_loop (unknown keys are an error) and scores the
+  deployed policy after the last round. Without a `loop` role it keeps the
+  fixed-log replay path, which is always labelled stub. Provenance comes
+  from the roles and every returned object.
+- Alternatives: labelling the raw estimate as post-hoc (kept only for the
+  replay path).
+- Impact: evaluation/policy.py, evaluation/rq3_adapter.py; Member 1's RQ3
+  sweep; the closed-loop runner (#18).
 - Commit:
