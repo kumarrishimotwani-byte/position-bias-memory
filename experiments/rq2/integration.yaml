@@ -1,0 +1,24 @@
+# Member 3, step 9 (D-035): retrieval with the real components that are on main.
+#   python -m retrieval.integration_report --config experiments/rq2/integration.yaml
+name: integration
+components: experiments/rq2/components.yaml
+output_dir: experiments/rq2/results
+
+# Part A: the tokenizer on Member 1's real episodes. The windows are cut by
+# Member 3 for this token check only; they are NOT Member 2's memories.
+episodes:
+  simulator_config: experiments/member1-simulator.json
+  window: 4
+  stride: 2
+  query_every: 5       # every 5th episode supplies queries and no memories
+tokenizer: {n_bins: 4, max_categories: 16, num_merges: 100, min_pair_count: 2}
+
+# Part B: the loop scored by Member 4's metrics. Memories and oracle are stubs,
+# so these outputs are a workflow check only.
+seeds: [0, 1, 2, 3, 4]
+memories: {n_memories: 200, n_queries: 20}
+exposure_models: [pbm, cascade]
+loop: {n_rounds: 50, k: 10, eta: 1.0, swap_prob: 0.1, n0: 2.0,
+       rule: mixed, mix: 0.5, weight: 1.0, explore_prob: 0.1, alpha_scale: query, min_best: 0.02}
+pbm: {min_swapped_sessions: 20, floor: 0.05}
+metrics_k: 5
