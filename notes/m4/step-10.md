@@ -31,7 +31,7 @@ alongside the original design; nothing was tuned.
   components land and round-level injection is wired in.
 
 **Corrections:**
-- **D-029:** the familiarity-biased grader saturated to "everything examined
+- **D-070:** the familiarity-biased grader saturated to "everything examined
   is helpful" as the log grew. The bounded version gives NDCG damage 0.033,
   far below exposure bias (0.137).
 - **PBM claim withdrawn:** under familiarity-biased combined bias PBM and
