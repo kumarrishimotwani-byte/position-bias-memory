@@ -14,3 +14,5 @@ rq1: {rounds_per_phase: 4, queries_per_round: 24, candidates: 20, k: 5, eta: 1.0
       value_weight: 1.0, seeds: [0, 1, 2]}
 cache_dir: data/m2/cache
 output_dir: experiments/rq1/results
+rq1_loop: {n_rounds: 50, k: 5, exposure_model: pbm, eta: 1.0, swap_prob: 0.1, n0: 2.0,
+           eval_every: 5, data_seeds: [7, 8, 9], loop_seeds: [0, 1, 2]}

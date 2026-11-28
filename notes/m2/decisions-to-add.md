@@ -1,61 +1,45 @@
-# Paste each entry at the BOTTOM of DECISIONS.md before the commit that cites it.
+# Paste at the end of DECISIONS.md (D-023..D-028 are already there)
 
-### D-050: Memory and query construction
+### D-029: Hazard flag as a second target, tested and rejected
 - Date: 2026-11-28
-- By: Member 2 and agent
-- Status: Proposed
-- Context: The Memory and Query contracts leave the window size, splits and embedding open.
-- Decision: Windows of 4 steps, stride 2. A fixed seeded embedding of (state, action), averaged over a memory's steps. Disjoint episode splits inside every phase: predictor 50%, memory 25%, queries 15%, FAR training 10%.
-- Alternatives: Learned embeddings; padding short episodes.
-- Impact: worldmodel/memory.py; Members 3 and 4.
-- Commit:
+- By: Member 2 and agent (step 8)
+- Status: Rejected
+- Context: With only the latent next-state objective, memories from the query's own regime
+  were barely more useful than memories from other regimes (D-028).
+- Decision: A linear head on the latent predicting the state's hazard flag was tried, under
+  a rule fixed before the run (worldmodel/model_choice.py) and judged on the far_train
+  split only: adopt only if the same-minus-other regime gap is positive for every data seed
+  and beats the current model on average. It raised the mean gap (+0.025 against +0.005)
+  but was negative for seed 8, so the rule rejected it. The code stays, switched off by
+  `predictor.hazard_weight = 0`, so the test can be repeated with more data.
+- Alternatives tried earlier and not adopted: a LayerNorm latent; four times the episodes.
+- Impact: worldmodel/predictor.py, worldmodel/model_choice.py,
+  experiments/rq1/worldmodel_chosen.yaml (generated, do not edit by hand). No contract change.
 
-### D-051: Predictor design
+### D-030: A no-clicks control for RQ1
 - Date: 2026-11-28
-- By: Member 2 and agent
+- By: Member 2 and agent (step 9)
 - Status: Proposed
-- Context: The predictor must accept any number of memories, including none.
-- Decision: Attention over memory transitions with a null slot, EMA target, variance term. Training contexts come from drives close in time and at random; regime labels are not read. Order inside top-k has no effect.
-- Alternatives: Position-weighted context.
-- Impact: prediction_error, oracle.
-- Commit:
+- Context: In the loop a memory's score changes both because of clicks and because being
+  shown adds evidence to the denominator of the re-ranking rule (D-026). Without a control,
+  any change in prediction error would be credited to the clicks.
+- Decision: Every RQ1 run is repeated with a grader that erases all clicks; the difference
+  is what the clicks themselves contribute and is reported beside the headline numbers. On
+  our run it was -0.017, so the clicks helped slightly and the churn did the damage.
+- Impact: worldmodel/rq1_loop.py. No contract change.
 
-### D-052: Oracle utility
+### D-031: Publish the oracle table, with its limitation stated
 - Date: 2026-11-28
-- By: Member 2 and agent
-- Status: Proposed
-- Context: D-006 names error_drop_vs_empty.
-- Decision: u(q,m) = latent MSE with no memory minus latent MSE with only m. Negative values kept. Useful means u > 0.02.
-- Alternatives: Marginal utility over random contexts.
-- Impact: Members 3 and 4.
-- Commit:
-
-### D-053: FAR-lite training
-- Date: 2026-11-28
-- By: Member 2 and agent
-- Status: Proposed
-- Context: FAR-lite must not train on evaluation judgments.
-- Decision: Two-tower retriever, listwise loss, separate far_train queries, utility observed for all memories (cosine_top_n available).
-- Alternatives: Utility only for retrieved candidates.
-- Impact: RQ2; Member 3.
-- Commit:
-
-### D-054: RQ1 protocol on a mock loop
-- Date: 2026-11-28
-- By: Member 2 and agent
-- Status: Proposed
-- Context: Member 3's loop does not exist yet.
-- Decision: Memories accumulate phase by phase; PBM with eta = 1; naive value = clicks / times shown added to cosine. Outputs labelled stub.
-- Alternatives: Wait for Member 3.
-- Impact: Replace before any result.
-- Commit:
-
-### D-055: Oracle table not published yet
-- Date: 2026-11-28
-- By: Member 2 and agent
-- Status: Proposed
-- Context: On real episodes the predictor does not use memories in a regime-specific way (notes/m2/step-08.md).
-- Decision: Do not hand the real table to Members 3 and 4 until fixed; they keep the stubs.
-- Alternatives: Publish with caveats.
-- Impact: Members 1, 3, 4. Needs team input.
-- Commit:
+- By: Member 2 and agent (step 8)
+- Status: Proposed, supersedes D-028
+- Context: D-028 held the real table back because the world model did not clearly prefer
+  memories from the query's own regime. The attempted fix was rejected (D-029), and RQ1,
+  RQ2 and RQ4 all need a real table to measure against.
+- Decision: Publish `experiments/rq1/results/oracle_utility.npz` and the sanity and utility
+  reports as real results. The error table (no memory 4.57, random 5 4.16, oracle top 5
+  3.50, oracle bottom 5 5.48) may be quoted. The regime split (useful share 0.364 same
+  against 0.340 other among older phases; mean gap over three data seeds +0.005, negative
+  for one) may NOT be quoted as evidence that memories are regime-specific, and any paper
+  or poster text using the table must carry that limitation.
+- Impact: notes/m2/step-08.md, paper/member2-rq1.tex, poster/member2-panel.md,
+  experiments/rq1/results/. No contract change.

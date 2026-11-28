@@ -1,17 +1,60 @@
 # Step 9: RQ1, does the loop hurt?
 
-**Status: NOT DONE.** Only a harness with a MOCK loop; waits for Member 3's steps 5 and 6 and for step 8 to be fixed.
+**Status: done, with a stand-in naive learner.**
 
-**What we are doing.** Comparing naive feedback learning with the oracle ranking over time.
+**What we are doing.** Running Member 3's feedback loop on the real memories for 50 rounds
+and asking whether the world model's prediction error ends up worse than it would have been
+under a fixed cosine ranking.
 
-**Why.** The rich-get-richer effect.
+**Why.** Only examined ranks can be clicked, so clicks flow to memories that already rank
+highly. If that pushes genuinely useful memories out of the top k, the agent's world model
+should get worse over time. That is RQ1.
 
-**What I built.** `worldmodel/rq1.py`: writes a FeedbackLog and MetricsRecords using Member 4's metrics.
+**What I built.** `worldmodel/rq1_loop.py` compares four rankings on the same held-out
+queries, with the loop, the exposure model and the re-ranking rule all Member 3's (D-026):
 
-**How to check it.** `python -m worldmodel.rq1`.
+- `cosine`: the loop with the prior only, so the ranking never moves
+- `naive`: the same loop, re-ranked each round by the naive click-through learner
+- `no_clicks`: a control, the same loop with every click erased, so only the effect of
+  having been shown remains (D-030)
+- `oracle`: memories ranked by measured utility, an upper bound
 
-**MOCK run (not a result, Member 2's laptop).** Mean error: naive 3.95, cosine 3.92, oracle 3.58. Naive minus cosine goes from -0.02 (first half) to +0.08 (second half). The predictor is weak and the loop is a stand-in, so this does not answer RQ1.
+The naive learner is Member 4's stand-in (D-014), so every record is labelled `stub`.
 
-**Decisions.** D-054.
+**How to check it.** `python -m worldmodel.rq1_loop experiments/rq1/worldmodel_chosen.yaml`.
+Outputs: `experiments/rq1/results/stub_rq1_loop.md`, `.png` and `_metrics.csv`.
 
-**What the next person needs.** Replace `MockLoop` with Member 3's loop and learner.
+**Result (Member 2's laptop, 50 rounds, k = 5, PBM with eta = 1, n0 = 2, three data seeds
+times three loop seeds).** Mean click rate per impression 0.0108.
+
+| ranking | latent error | NDCG@5 |
+|---|---|---|
+| cosine (fixed) | 3.5545 | 0.497 |
+| naive (the loop) | 3.5971 | 0.514 |
+| no clicks (control) | 3.6145 | 0.514 |
+| oracle | 3.1724 | 1.000 |
+
+The loop raised prediction error in 7 of 9 runs, by 0.0425 on average. That is small: the
+gap between the fixed ranking and the oracle is 0.38, so the loop costs about a ninth of
+what perfect retrieval would gain. The harm is concentrated in one data seed, where all
+three runs lost about 0.155; for seed 7 two of three runs improved.
+
+Two things cut against the simple story. NDCG at 5 went slightly **up** under the loop
+(0.514 against 0.497), so the ranking got closer to the oracle's order while the prediction
+got worse. And the control is the larger effect: erasing every click left error at 3.6145,
+higher than the loop with clicks (3.5971), so the clicks themselves helped by 0.017 and the
+damage came from the re-ranking rule's churn rather than from biased feedback. Exposure was
+not concentrated: every memory was shown at least once by the last round and the Gini of
+retrieval counts was 0.080.
+
+**Honest answer to RQ1.** On this setup the loop does slightly hurt the world model, but
+not through the mechanism we predicted, and the effect is small next to the oracle gap and
+unstable across data seeds. We cannot claim a rich-get-richer collapse here.
+
+**Decisions.** D-027 (protocol), D-030 (the no-clicks control), D-031 (publishing the
+table this is measured against).
+
+**What the next person needs.** Member 3: swapping your real naive learner in is a one-line
+change in `run_one`, and the `stub` label comes off once it is yours. With `eta = 0` the
+position bias disappears and the loop should become harmless, which is the obvious next
+run. The result is bounded by the world model's weakness, so read step 8 first.

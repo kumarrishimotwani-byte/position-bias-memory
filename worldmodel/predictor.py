@@ -20,10 +20,11 @@ def mlp(n_in: int, hidden: int, n_out: int) -> nn.Sequential:
 
 
 class WorldModel(nn.Module):
-    def __init__(self, state_dim: int, action_dim: int, latent_dim: int, hidden: int):
+    def __init__(self, state_dim: int, action_dim: int, latent_dim: int, hidden: int,
+                 hazard_head: bool = False):
         super().__init__()
         self.dims = dict(state_dim=state_dim, action_dim=action_dim,
-                         latent_dim=latent_dim, hidden=hidden)
+                         latent_dim=latent_dim, hidden=hidden, hazard_head=hazard_head)
         self.register_buffer("s_mean", torch.zeros(state_dim))
         self.register_buffer("s_std", torch.ones(state_dim))
         self.encoder = mlp(state_dim, hidden, latent_dim)
@@ -36,6 +37,8 @@ class WorldModel(nn.Module):
         self.null_v = nn.Parameter(torch.zeros(hidden))
         self.predictor = mlp(latent_dim + action_dim + hidden, hidden, latent_dim)
         self.decoder = mlp(latent_dim, hidden, state_dim)  # only for plots
+        if hazard_head:  # D-029; built last so the other weights start unchanged
+            self.hazard = nn.Linear(latent_dim, 1)
 
     def norm(self, s):
         return (s - self.s_mean) / self.s_std
@@ -99,7 +102,8 @@ def train_world_model(bundle, verbose: bool = False) -> WorldModel:
              for i, v in near.items()}
     near_table = np.stack([table[i] for i in ep])
 
-    model = WorldModel(s.shape[1], a.shape[1], c["latent_dim"], c["hidden"])
+    h_weight, h_col = c.get("hazard_weight", 0.0), c.get("hazard_column", 3)
+    model = WorldModel(s.shape[1], a.shape[1], c["latent_dim"], c["hidden"], h_weight > 0)
     model.s_mean.copy_(s.mean(0))
     model.s_std.copy_(s.std(0) + 1e-3)
     opt = torch.optim.Adam([p for p in model.parameters() if p.requires_grad], lr=c["lr"])
@@ -124,8 +128,13 @@ def train_world_model(bundle, verbose: bool = False) -> WorldModel:
         pred_loss = ((z_hat - model.target(n[i])) ** 2).mean()
         var_loss = torch.relu(1 - z_now.std(0)).mean()  # stops the latent collapsing
         dec_loss = ((model.decoder(z_now.detach()) - model.norm(s[i])) ** 2).mean()
+        loss = pred_loss + c["var_weight"] * var_loss + dec_loss
+        if h_weight > 0:  # make the latent say whether the cell is hazardous (D-029)
+            logits = torch.cat([model.hazard(z_hat), model.hazard(z_now)])[:, 0]
+            flags = torch.cat([n[i][:, h_col], s[i][:, h_col]])
+            loss = loss + h_weight * nn.functional.binary_cross_entropy_with_logits(logits, flags)
         opt.zero_grad()
-        (pred_loss + c["var_weight"] * var_loss + dec_loss).backward()
+        loss.backward()
         opt.step()
         sched.step()
         with torch.no_grad():

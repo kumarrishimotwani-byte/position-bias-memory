@@ -1,0 +1,60 @@
+% Member 2: RQ1. Numbers match notes/m2/step-09.md (laptop run, 2026-11-28).
+\subsection{RQ1: Does the Retrieval Loop Degrade the World Model?}
+
+\paragraph{Setup.}
+Memories accumulate over rover drives whose terrain regime changes over time. In each of
+$50$ rounds the loop ranks the memories for a batch of queries, shows the top $k=5$, and
+samples examination and clicks from the position-based model with $\eta=1$. A naive learner
+re-estimates each memory's value as clicks over impressions, and the next round's ranking
+blends that estimate with the retriever's prior at $n_0=2$. We compare the resulting
+ranking against a fixed cosine ranking, an oracle ranking, and a control in which every
+click is erased so that only the effect of having been shown remains. Nine runs cover three
+data seeds and three loop seeds.
+
+\paragraph{Result.}
+Table~\ref{tab:rq1} reports the last round. The loop raises latent prediction error in
+seven of nine runs, by $0.0425$ on average, while the gap between the fixed ranking and the
+oracle is $0.38$; the degradation is thus about one ninth of what perfect retrieval would
+recover, and it is concentrated in a single data seed. Two observations complicate the
+simple account. Ranking quality measured by NDCG@5 \emph{improves} under the loop
+($0.514$ versus $0.497$), so the ranking moves toward the oracle's order while the
+prediction it supports gets worse. And the no-click control is the larger effect: with all
+clicks erased the error is $3.6145$, higher than with clicks, so the clicks themselves help
+by $0.017$ and the damage comes from the churn of the re-ranking rule rather than from
+biased feedback. Exposure does not concentrate: every memory is shown at least once by the
+last round and the Gini coefficient of retrieval counts is $0.080$.
+
+\begin{table}[t]
+\centering
+\begin{tabular}{lcc}
+\toprule
+ranking & latent error & NDCG@5 \\
+\midrule
+cosine (fixed) & 3.5545 & 0.497 \\
+naive (the loop) & 3.5971 & 0.514 \\
+no clicks (control) & 3.6145 & 0.514 \\
+oracle & 3.1724 & 1.000 \\
+\bottomrule
+\end{tabular}
+\caption{RQ1 at round 50, averaged over nine runs. Lower error is better.}
+\label{tab:rq1}
+\end{table}
+
+\paragraph{Interpretation.}
+On this setup the feedback loop does slightly harm the agent's world model, but not through
+the mechanism we predicted. We find no rich-get-richer concentration of exposure, and the
+harm survives the removal of clicks, which points at the re-ranking rule's treatment of
+memories without evidence rather than at position bias in the feedback. The effect is small
+relative to the oracle gap and unstable across data seeds, so we report it as a weak
+negative result rather than a demonstration of collapse.
+
+\paragraph{Threats to validity.}
+The world model is small and trained on a few hundred short drives, and it barely
+distinguishes terrain regimes: among older phases the share of useful memories is $0.364$
+for the query's own regime against $0.340$ for others, a gap that averaged $+0.005$ over
+three data seeds and was negative for one. Its utilities are therefore noisy, and the oracle
+retains a large advantage over every learned ranking throughout. A pre-registered attempt to
+give the latent a hazard-prediction target was rejected by its own acceptance rule. The naive
+learner is a stand-in rather than Member 3's implementation, and clicks are simulated from
+the oracle itself, so attractiveness and utility coincide by construction. Identical seeds
+give different numbers on different machines.
