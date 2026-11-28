@@ -34,26 +34,36 @@ worth testing. They must not be quoted as findings.
 | no bias | 0.777 | 0.777 | 0.777 | 0.787 | 0.787 |
 | exposure only (η = 1) | 0.640 | 0.686 | 0.649 | 0.327 | 0.446 |
 | uniform self-grading (ℓ = 0.4) | 0.770 | 0.770 | 0.770 | 0.727 | 0.727 |
-| reinforced self-grading | 0.576 | 0.576 | 0.603 | 0.227 | 0.227 |
+| familiarity-biased self-grading | 0.744 | 0.744 | 0.746 | 0.621 | 0.621 |
 | both, uniform | 0.604 | 0.631 | 0.620 | 0.228 | 0.273 |
-| both, reinforced | 0.568 | 0.513 | 0.592 | 0.126 | −0.017 |
+| both, familiarity-biased | 0.597 | 0.595 | 0.615 | 0.199 | 0.171 |
+
+> **Corrected 2026-11-28 (D-029).** An earlier version of this table used a
+> self-grading boost that grew with the log's length and saturated to "every
+> examined memory is helpful". The familiarity-biased rows and the claims
+> drawn from them (familiarity-biased grading hurting more than exposure bias;
+> PBM falling below naive) are withdrawn. The rows above use the bounded form.
 
 Mechanisms to test on real data:
-1. **Uniform leniency barely moves rankings.** It maps CTR to ℓ + (1−ℓ)·rel,
-   which is order-preserving. Self-grading hurts when it is uneven: when it
-   favours familiar memories, or when it interacts with exposure.
-2. **A grader that favours familiar memories does more damage than exposure
-   bias alone** (NDCG damage 0.201 vs 0.137).
-3. **PBM and reinforced self-grading.** PBM fixes exposure bias, but under
-   reinforced combined bias it falls below naive (0.513 vs 0.568), likely
-   because dividing by small γ boosts inflated clicks at low ranks. Under
-   *uniform* combined bias PBM stays above naive (0.631 vs 0.604).
-4. **The LUCID verifier is the only method that helps against self-grading**
-   (0.576 → 0.603), with the caveat above that its check uses the oracle.
+1. **Uniform leniency barely moves rankings** (NDCG damage
+   0.007). It maps CTR to
+   ℓ + (1−ℓ)·rel, which is order-preserving.
+2. **Familiarity-biased grading hurts more than uniform grading, but far less
+   than exposure bias** in this replay (NDCG damage
+   0.033 vs
+   0.137).
+3. **PBM (true γ) recovers part of the exposure damage**
+   (0.686 vs 0.640). Under
+   familiarity-biased combined bias, PBM and naive are equal
+   (0.595 vs 0.597): no
+   evidence that PBM amplifies grading noise.
+4. **The LUCID verifier gives small gains under combined bias**
+   (0.615 vs 0.597), with
+   the caveat that its check uses the oracle.
 5. **Cascade is misspecified on PBM-generated logs:** it discards every click
-   after the first, which is why it trails here. Judge it on Cascade logs.
-6. **Kendall τ over all memories** stays near 0.15 everywhere, because most
-   memories are never shown and tie. Use `custom:kendall_tau_shown` (D-019).
+   after the first. Judge it on Cascade logs.
+6. **Kendall τ over all memories** is dominated by ties among never-shown
+   memories. Use `custom:kendall_tau_shown` (D-019).
 
 ## Real run: what must be wired first
 

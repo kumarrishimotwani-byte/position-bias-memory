@@ -414,3 +414,24 @@ table. Fix any mismatch before this entry is Accepted.
 - Impact: retrieval/loop.py, panel.py, loop_report.py;
   experiments/rq2/loop.yaml; Members 1, 2 and 4. No contract change.
 - Commit:
+
+### D-029: Bounded familiarity term in the self-grading injector
+- Date: 2026-11-28
+- By: Member 4 and agent
+- Status: Proposed
+- Context: the reinforced grader of D-015 used
+  p = leniency * (1 + reinforce * log(1 + prior retrievals)). The count grows
+  with the log, so by round 5 of a 60-round run 99.5% of examined memories
+  were graded helpful (100% by the end). The "reinforced" RQ4 conditions
+  therefore measured "everything examined is helpful", not a grader that
+  favours familiar memories. (Numbered D-029 to avoid D-021 to D-028, which
+  Members 2 and 3 use.)
+- Decision: p = leniency * (1 + reinforce * f), with f = prior retrievals of
+  the memory / (1 + prior retrievals of the most-retrieved memory so far), so
+  p <= leniency * (1 + reinforce) for any log length. There is a regression
+  test on a 400-round log. RQ4 results that used the old form are withdrawn
+  and rerun.
+- Alternatives: a fixed cap on p (still saturates at the cap, with no
+  relative effect); normalising by round number.
+- Impact: evaluation/bias_injection.py; D-015; all reinforced RQ4 conditions.
+- Commit:
