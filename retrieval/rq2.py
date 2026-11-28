@@ -28,6 +28,7 @@ import argparse
 import csv
 import os
 from concurrent.futures import ProcessPoolExecutor
+from dataclasses import replace
 from functools import partial
 
 import numpy as np
@@ -38,7 +39,7 @@ from contracts import (EstimatedUtility, MetricsRecord, OracleUtility, load_comp
 from evaluation.metrics import mean_ndcg
 from retrieval.exposure import attractiveness, pbm_gamma
 from retrieval.learners import pbm_estimate
-from retrieval.loop import prior_scores, ranking_scores
+from retrieval.loop import PolicyEstimate, prior_scores, ranking_scores
 
 NDCG = "ndcg@k"
 CLICKABLE = "custom:ndcg_clickable"  # NDCG over the queries that can be clicked (D-037)
@@ -94,8 +95,8 @@ def learners_for(cfg: dict, roles: dict, exposure: dict) -> dict:
 def clickable_ndcg(estimate: EstimatedUtility, oracle: OracleUtility, rows: np.ndarray,
                    k: int) -> float:
     """NDCG@k over the given query rows only."""
-    some = EstimatedUtility(estimate.method, estimate.query_ids[rows], estimate.memory_ids,
-                            estimate.values[rows], estimate.counts[rows], source=estimate.source)
+    some = replace(estimate, query_ids=estimate.query_ids[rows],
+                   values=estimate.values[rows], counts=estimate.counts[rows])
     table = OracleUtility(oracle.query_ids[rows], oracle.memory_ids, oracle.utility[rows],
                           oracle.definition, oracle.seed, oracle.source)
     return mean_ndcg(some, table, k)
@@ -129,8 +130,9 @@ def run_cell(cfg: dict, roles: dict, exposure: str, prior_name: str, seed: int,
     records, control = [], None
 
     def score(comparison, rule, method, values, source, log=None):
-        estimate = EstimatedUtility(method, *ids, values, np.ones(values.shape, np.int64),
-                                    source=source)
+        estimate_type = PolicyEstimate if log is not None else EstimatedUtility
+        estimate = estimate_type(method, *ids, values, np.ones(values.shape, np.int64),
+                                 source=source)
         record = metrics(estimate, oracle, k=k, seed=seed, log=log,
                          config=f"{exposure}|{prior_name}|{rule}|{comparison}")
         if cfg.get("clickable_measure") and len(clickable):
