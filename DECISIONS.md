@@ -159,3 +159,26 @@ table. Fix any mismatch before this entry is Accepted.
 - Impact: retrieval/bm25.py, retrievers.py, retriever_report.py;
   experiments/rq2/retrievers.yaml; Members 2 and 4; RQ2. No contract change.
 - Commit:
+
+### D-023: Personalised PageRank graph retriever (stretch step)
+- Date: 2026-11-28
+- By: Member 3 and agent (step 3)
+- Status: Proposed (logged before building, as the task doc requires)
+- Context: D-005 lists a PageRank graph retriever as an optional stretch.
+  Member 3 chose to build it.
+- Decision:
+  - Nodes are memories. Each links to its 10 most similar other memories by
+    embedding cosine, keeping only positive similarities; a memory with none
+    is a sink. A walker picks among a node's links uniformly.
+  - Personalisation: the 10 memories most similar to the query (positive
+    cosine only), weighted by that cosine. If there are none, uniform.
+  - r = d (P^T r + s v) + (1 - d) v, where s is the score on sinks, d = 0.85,
+    by power iteration. No setting is tuned.
+  - Ties (including unreached memories at 0) go to the smaller memory_id.
+  - It is an extra retriever; no research question depends on it.
+- Alternatives: deferring the step; edges between consecutive windows of an
+  episode (not testable on stub memories, whose episode ids are random) or by
+  shared tokens; BM25 or hybrid seeds; cosine-weighted edges.
+- Impact: retrieval/pagerank.py, retriever_report.py;
+  experiments/rq2/pagerank.yaml. No contract change.
+- Commit:
