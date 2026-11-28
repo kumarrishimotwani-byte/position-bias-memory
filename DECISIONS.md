@@ -176,7 +176,7 @@ table. Fix any mismatch before this entry is Accepted.
 - Impact: Steps 9 to 11, including the RQ3 plot and paper results paragraph.
 - Commit: Recorded in Git by the D-012 commit message.
 
-### D-031: Validate the regime treatment before reporting RQ3
+### D-040: Validate the regime treatment before reporting RQ3
 - Date: 2026-11-28
 - By: Member 1 and agent
 - Status: Proposed
@@ -191,4 +191,4 @@ table. Fix any mismatch before this entry is Accepted.
 - Alternatives: Treat the existing pooled implementation as a comparison
   of offline corpora and use a separate result for temporal adaptation.
 - Impact: RQ3 preview, validation protocol, and interpretation.
-- Commit: Recorded in Git by the D-031 commit message.
+- Commit: `c47d430` (renumbered from D-031 after Member 3's proposal in PR #20).

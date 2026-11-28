@@ -39,7 +39,7 @@ Comparing two pooled corpora can test how their composition affects a
 fixed evaluation, but interpreting regime frequency as temporal adaptation
 requires controlling when memories become available and which queries are
 active. Keep prediction error comparable across schedules by using a
-shared frozen model or an agreed, fixed evaluation scale. See D-031.
+shared frozen model or an agreed, fixed evaluation scale. See D-040.
 
 ```sh
 python -m sim.rq3 --config experiments/rq3/member1.yaml --output-dir data/rq3
