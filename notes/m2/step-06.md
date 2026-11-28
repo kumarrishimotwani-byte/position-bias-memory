@@ -8,7 +8,7 @@
 
 **How to check it.** `python -m worldmodel.far_lite`.
 
-**Result (real episodes, seed 7, one run).** NDCG@5: random 0.649, cosine 0.654, FAR-lite 0.710, oracle 1.000. Random is high because about a third of all memories count as useful. FAR-lite's mean error (5.42) is worse than cosine's (5.39).
+**Result (real episodes, seed 7, one run, Member 2's laptop).** NDCG@5: random 0.557, cosine 0.553, FAR-lite 0.542, oracle 1.000. FAR-lite does not beat random on NDCG, although its mean error (4.04) is lower than cosine's (4.15). On the agent's machine FAR-lite scored 0.710 against 0.649 for random, so this result does not hold across machines.
 
 **Decisions.** D-053.
 

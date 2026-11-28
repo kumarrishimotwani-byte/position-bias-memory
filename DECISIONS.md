@@ -582,6 +582,16 @@ table. Fix any mismatch before this entry is Accepted.
 - Impact: RQ2; Member 3.
 - Commit:
 
+### D-054: RQ1 protocol on a mock loop
+- Date: 2026-11-28
+- By: Member 2 and agent
+- Status: Proposed
+- Context: Member 3's loop does not exist yet.
+- Decision: Memories accumulate phase by phase; PBM with eta = 1; naive value = clicks / times shown added to cosine. Outputs labelled stub.
+- Alternatives: Wait for Member 3.
+- Impact: Replace before any result.
+- Commit:
+
 ### D-055: Oracle table not published yet
 - Date: 2026-11-28
 - By: Member 2 and agent
