@@ -8,7 +8,7 @@
 
 **How to check it.** `python -m worldmodel.utility_report`.
 
-**Result (real simulator episodes, seed 7).** It does NOT show that. Among older phases, 0.323 of memories are useful whether the phase has the same regime as the query or a different one.
+**Result (real episodes, seed 7, Member 2's laptop).** Weak and not stable. Among older phases, the share of useful memories is 0.364 for the same regime and 0.340 for a different one. On the agent's machine the same code and seed gave 0.323 for both.
 
 **Decisions.** "Useful" means u > 0.02 (D-052).
 

@@ -10,13 +10,13 @@
 
 **How to check it.** `python -m worldmodel.integrate`, then `python -m worldmodel.oracle`.
 
-**What works.** 144 episodes load; 141 memories, 170 queries; oracle top 5 gives lower mean error (4.59) than random 5 (5.49) or none (5.51). That comparison is partly circular, since the oracle is built from this error.
+**What works.** 144 episodes load; 141 memories, 170 queries. On Member 2's laptop, mean error with the oracle top 5 is 3.50, against 4.16 for random 5 and 4.57 for none. This comparison is partly circular, since the oracle is built from this error.
 
 **What is wrong (seed 7).**
-- Ten of 170 queries make about 72% of the total error (mean 5.5, median 0.47).
-- 56% of queries have no useful memory.
-- Hazard on the next cell: without memory the decoded flag catches 30% of hazards on evaluation queries; with memories of that cell, 48%, whether they come from the same regime or another.
-- On separate validation queries: same regime 57% vs other 43% (current model), 62% vs 62% (with a LayerNorm latent), 76% vs 76% (576 episodes). So neither change gives regime-specific memory use. Neither was adopted.
+- Member 2's laptop: 52% of queries have no useful memory; mean error without memory 4.57 but median 0.49; useful share 0.364 (same regime) against 0.340 (other).
+- Results change between machines with the same seed. The agent's machine gave 4.59 / 5.49 / 5.51 for oracle / random / none, and 0.323 against 0.323.
+- Agent's machine only, not re-run on the laptop: ten of 170 queries made about 72% of the total error; hazard on the next cell was caught 30% of the time without memory and 48% with memories of that cell, from any regime.
+- Agent's machine only, validation queries: same against other regime 57% / 43% (current model), 62% / 62% (LayerNorm latent), 76% / 76% (576 episodes). Neither change was adopted.
 
 **Likely causes (unverified).** Little data (about 700 training steps); most next states are predictable from the map alone; hazard is a rare yes/no flag that the latent loss weighs unevenly.
 

@@ -10,7 +10,7 @@
 
 **How to check it.** `python -m worldmodel.rq1`.
 
-**MOCK run (not a result).** Mean error: naive 5.09, cosine 4.99, oracle 4.67. Naive minus cosine grows from +0.02 (first half) to +0.17 (second half). Do not read this as an answer to RQ1: the predictor is weak and the loop is a stand-in.
+**MOCK run (not a result, Member 2's laptop).** Mean error: naive 3.95, cosine 3.92, oracle 3.58. Naive minus cosine goes from -0.02 (first half) to +0.08 (second half). The predictor is weak and the loop is a stand-in, so this does not answer RQ1.
 
 **Decisions.** D-027.
 
