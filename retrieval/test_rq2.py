@@ -2,8 +2,12 @@ import numpy as np
 import pytest
 import yaml
 
-from contracts import load_records
+from contracts import OracleUtility, load_component, load_records
+from retrieval import integration_report, rq2
+from retrieval.loop import run_loop
+from retrieval.retrievers import CosineRetriever
 from retrieval.rq2 import average_loop_seeds, paired_summary, report, run, t_critical
+from stubs.synthetic_memories import make_synthetic_memories
 
 CONFIG = "experiments/rq2/rq2_stub.yaml"
 
@@ -40,6 +44,45 @@ def test_verdicts():
     assert paired_summary(wobble - 0.01, base)["verdict"] == "hurts"
     assert paired_summary(wobble, base)["verdict"] == "unclear"
     assert paired_summary(base[:1], base[:1])["verdict"] == "unclear"
+
+
+def test_reports_score_the_memory_the_loop_shows_when_scores_tie(tmp_path, monkeypatch):
+    memset = make_synthetic_memories(n_memories=2, n_queries=1, seed=7)
+    first, second = memset.memories
+    first.memory_id, second.memory_id = 30, 10
+    second.embedding = first.embedding.copy()
+    oracle = OracleUtility(memset.query_ids(), memset.memory_ids(),
+                           np.array([[0.0, 1.0]], dtype=np.float32),
+                           "error_drop_vs_empty", seed=7, source="stub")
+    log = run_loop(memset, oracle, CosineRetriever(), n_rounds=1, k=1,
+                   explore_prob=0, swap_prob=0)
+    assert log.memory_id.tolist() == [10]
+
+    with open(small_config(tmp_path, metrics_k=1, clickable_measure=True)) as f:
+        cfg = yaml.safe_load(f)
+    with open(cfg["components"]) as f:
+        roles = yaml.safe_load(f)
+    cfg["loop"].update(k=1, explore_prob=0, swap_prob=0)
+
+    def load_with_tied_memories(component):
+        if component == roles["memories"]:
+            return lambda **kwargs: memset
+        if component == roles["oracle"]:
+            return lambda *args, **kwargs: oracle
+        return load_component(component)
+
+    monkeypatch.setattr(rq2, "load_component", load_with_tied_memories)
+    records, _ = rq2.run_cell(cfg, roles, "pbm", "cosine", seed=7)
+    fixed = [r for r in records if r.method == "fixed"]
+    assert fixed and all(r.values["ndcg@k"] == 1 for r in fixed)
+    assert all(r.values[rq2.CLICKABLE] == 1 for r in fixed)
+
+    monkeypatch.setattr(integration_report, "load_component", load_with_tied_memories)
+    cfg["loop"]["rule"] = "mixed"
+    cfg.update(seeds=[7], exposure_models=["pbm"])
+    records = integration_report.loop_records(cfg, roles, "tied_memory_ids")
+    [fixed_shown] = [r for r in records if r.method == "fixed_shown"]
+    assert fixed_shown.values["ndcg@k"] == 1
 
 
 def test_small_run_has_every_cell_and_passes_the_control(tmp_path):
