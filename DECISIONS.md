@@ -511,6 +511,29 @@ table. Fix any mismatch before this entry is Accepted.
   - eta, n0, weight and min_best must be finite.
 - Alternatives: keep the error and make every caller filter such slices.
 - Impact: retrieval/exposure.py, loop.py. Earlier configs give the same output.
+> **Member 2's decisions were renumbered on 2026-11-28** to clear the clash with
+> Members 3 and 4: D-023 to D-031 became D-050 to D-058, in order. Commit messages and
+> some step notes written before that date cite the old numbers. Members 3 and 4 keep
+> D-021 to D-034; Member 1 keeps D-040.
+
+### D-050: Memory and query construction
+- Date: 2026-11-28
+- By: Member 2 and agent
+- Status: Proposed
+- Context: The Memory and Query contracts leave the window size, splits and embedding open.
+- Decision: Windows of 4 steps, stride 2. A fixed seeded embedding of (state, action), averaged over a memory's steps. Disjoint episode splits inside every phase: predictor 50%, memory 25%, queries 15%, FAR training 10%.
+- Alternatives: Learned embeddings; padding short episodes.
+- Impact: worldmodel/memory.py; Members 3 and 4.
+- Commit:
+
+### D-051: Predictor design
+- Date: 2026-11-28
+- By: Member 2 and agent
+- Status: Proposed
+- Context: The predictor must accept any number of memories, including none.
+- Decision: Attention over memory transitions with a null slot, EMA target, variance term. Training contexts come from drives close in time and at random; regime labels are not read. Order inside top-k has no effect.
+- Alternatives: Position-weighted context.
+- Impact: prediction_error, oracle.
 - Commit:
 
 ### D-035: Step 9 integration of retrieval with the components on main
@@ -534,6 +557,119 @@ table. Fix any mismatch before this entry is Accepted.
 - Alternatives: waiting for Member 2; changing experiments/components.yaml.
 - Impact: experiments/rq2/, retrieval/integration_report.py. No contract change.
 - Commit:
+
+> **Member 2's decisions are D-050 to D-059.** They were renumbered from D-023 to
+> D-031 on 2026-11-28 to clear a clash with Members 3 and 4, so commit messages and
+> some step notes written before that date cite the old numbers.
+
+### D-052: Oracle utility
+- Date: 2026-11-28
+- By: Member 2 and agent
+- Status: Proposed
+- Context: D-006 names error_drop_vs_empty.
+- Decision: u(q,m) = latent MSE with no memory minus latent MSE with only m. Negative values kept. Useful means u > 0.02.
+- Alternatives: Marginal utility over random contexts.
+- Impact: Members 3 and 4.
+- Commit:
+
+### D-053: FAR-lite training
+- Date: 2026-11-28
+- By: Member 2 and agent
+- Status: Proposed
+- Context: FAR-lite must not train on evaluation judgments.
+- Decision: Two-tower retriever, listwise loss, separate far_train queries, utility observed for all memories (cosine_top_n available).
+- Alternatives: Utility only for retrieved candidates.
+- Impact: RQ2; Member 3.
+- Commit:
+
+### D-054: RQ1 protocol on a mock loop
+- Date: 2026-11-28
+- By: Member 2 and agent
+- Status: Proposed
+- Context: Member 3's loop does not exist yet.
+- Decision: Memories accumulate phase by phase; PBM with eta = 1; naive value = clicks / times shown added to cosine. Outputs labelled stub.
+- Alternatives: Wait for Member 3.
+- Impact: Replace before any result.
+- Commit:
+
+### D-055: Oracle table not published yet
+- Date: 2026-11-28
+- By: Member 2 and agent
+- Status: Proposed
+- Context: On real episodes the predictor does not use memories in a regime-specific way (notes/m2/step-08.md).
+- Decision: Do not hand the real table to Members 3 and 4 until fixed; they keep the stubs.
+- Alternatives: Publish with caveats.
+- Impact: Members 1, 3, 4. Needs team input.
+
+### D-056: Hazard flag as a second target, tested and rejected
+- Date: 2026-11-28
+- By: Member 2 and agent (step 8)
+- Status: Rejected
+- Context: With only the latent next-state objective, memories from the query's own regime
+  were barely more useful than memories from other regimes (D-055).
+- Decision: A linear head on the latent predicting the state's hazard flag was tried, under
+  a rule fixed before the run (worldmodel/model_choice.py) and judged on the far_train
+  split only: adopt only if the same-minus-other regime gap is positive for every data seed
+  and beats the current model on average. It raised the mean gap (+0.025 against +0.005)
+  but was negative for seed 8, so the rule rejected it. The code stays, switched off by
+  `predictor.hazard_weight = 0`, so the test can be repeated with more data.
+- Alternatives tried earlier and not adopted: a LayerNorm latent; four times the episodes.
+- Impact: worldmodel/predictor.py, worldmodel/model_choice.py,
+  experiments/rq1/worldmodel_chosen.yaml (generated, do not edit by hand). No contract change.
+
+### D-057: A no-clicks control for RQ1
+- Date: 2026-11-28
+- By: Member 2 and agent (step 9)
+- Status: Proposed
+- Context: In the loop a memory's score changes both because of clicks and because being
+  shown adds evidence to the denominator of the re-ranking rule (Member 3's D-026). Without a control,
+  any change in prediction error would be credited to the clicks.
+- Decision: Every RQ1 run is repeated with a grader that erases all clicks; the difference
+  is what the clicks themselves contribute and is reported beside the headline numbers. On
+  our run it was -0.017, so the clicks helped slightly and the churn did the damage.
+- Impact: worldmodel/rq1_loop.py. No contract change.
+
+### D-058: Publish the oracle table, with its limitation stated
+- Date: 2026-11-28
+- By: Member 2 and agent (step 8)
+- Status: Proposed, supersedes D-055
+- Context: D-055 held the real table back because the world model did not clearly prefer
+  memories from the query's own regime. The attempted fix was rejected (D-056), and RQ1,
+  RQ2 and RQ4 all need a real table to measure against.
+- Decision: Publish `experiments/rq1/results/oracle_utility.npz` and the sanity and utility
+  reports as real results. The error table (no memory 4.57, random 5 4.16, oracle top 5
+  3.50, oracle bottom 5 5.48) may be quoted. The regime split (useful share 0.364 same
+  against 0.340 other among older phases; mean gap over three data seeds +0.005, negative
+  for one) may NOT be quoted as evidence that memories are regime-specific, and any paper
+  or poster text using the table must carry that limitation.
+- Impact: notes/m2/step-08.md, paper/member2-rq1.tex, poster/member2-panel.md,
+  experiments/rq1/results/. No contract change.
+
+### D-059: The data seed is the unit of evidence, and the RQ1 claim is withdrawn
+- Date: 2026-11-28
+- By: Member 2 and agent (step 9, after the reviews of PR #24)
+- Status: Proposed
+- Context: The first RQ1 write-up counted nine runs, but the three loop seeds inside a data
+  seed share one world model, one memory split and one query cohort, so they are not
+  independent. Member 3 also reran the same config on another machine and got the opposite
+  sign, and Member 1 found the protocol paragraph described the old mock loop.
+- Decision: Average the loop seeds within a data seed first and report the spread across
+  data seeds; worldmodel/rq1_report.py rebuilds the tables that way from the saved CSV.
+  Report both machines side by side and state that the sign is not stable. Withdraw the
+  claim that the loop degrades the world model, and withdraw "the clicks are not the cause",
+  which rested on a click rate of 0.0108 that Member 3's D-033 mapping raises to about 0.18.
+  Keep every record labelled stub until a rerun reproduces on two machines.
+- Alternatives: more data seeds (the honest fix, but each costs a full retraining run);
+  loading the published table instead of rebuilding it (does not help, since the predictor
+  that scores a ranking is retrained too).
+- Outcome (2026-11-28, after the rerun under D-033): with attractiveness scaled per query
+  the click rate is 0.1629 and the loop's effect on prediction error is -0.0720, -0.0047 and
+  +0.1165 per data seed, mean +0.0133 against a spread of 0.0955. NDCG@5 rises from 0.497 to
+  0.630 in all nine runs, and erasing the clicks raises error by 0.0467, so the clicks help
+  and the churn hurts. The withdrawal stands: the error difference is inside the spread, and
+  the earlier low-click run gave the opposite sign on another machine.
+- Impact: worldmodel/rq1_report.py, rq1_loop.py, notes/m2/step-09.md, paper/member2-rq1.tex.
+  No contract change.
 
 ### D-036: RQ2 design, fixed before the first run (stub rehearsal)
 - Date: 2026-11-28
