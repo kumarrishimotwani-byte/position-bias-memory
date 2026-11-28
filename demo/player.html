@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rover memory replay</title>
+<style>
+  :root {{ color-scheme: light; font-family: system-ui, sans-serif; color: #182537; background: #e9edf1; }}
+  * {{ box-sizing: border-box; }}
+  body {{ margin: 0; }}
+  main {{ width: min(100% - 28px, 1180px); margin: 0 auto; }}
+  header {{ padding: 25px 8px 17px; display: flex; flex-wrap: wrap; gap: 14px 24px; justify-content: space-between; align-items: end; }}
+  h1 {{ margin: 0; font-size: clamp(1.5rem, 4vw, 2.65rem); letter-spacing: -.035em; }}
+  .source {{ border: 1px solid #afbbc7; color: #233c52; background: #f6f8fa; padding: 6px 10px; border-radius: 6px; font-size: .75rem; font-weight: 700; }}
+  .shell {{ border: 1px solid #b7c2cd; border-radius: 12px; overflow: hidden; background: white; }}
+  .controls {{ display: flex; flex-wrap: wrap; align-items: center; gap: 9px; padding: 10px 14px; border-bottom: 1px solid #dae1e8; }}
+  button {{ font: inherit; min-height: 35px; padding: 5px 12px; border: 1px solid #b7c2cd; border-radius: 6px; background: #f7f9fa; color: #1a2c40; cursor: pointer; }}
+  button:disabled {{ opacity: .45; cursor: default; }}
+  #play {{ color: white; background: #174f70; border-color: #174f70; min-width: 75px; }}
+  button:focus-visible, input:focus-visible {{ outline: 3px solid #ae580d; outline-offset: 2px; }}
+  label {{ margin-left: 6px; font-size: .85rem; font-weight: 600; }}
+  input {{ min-width: 100px; flex: 1; accent-color: #174f70; }}
+  output {{ min-width: 58px; padding-left: 3px; font: .85rem ui-monospace, monospace; white-space: nowrap; }}
+  img {{ display: block; width: 100%; height: auto; }}
+  footer {{ padding: 11px 8px 22px; font-size: .82rem; color: #47596b; }}
+  @media (max-width: 520px) {{ label {{ margin-left: 0; }} .controls {{ gap: 6px; }} }}
+</style>
+<main>
+  <header>
+    <h1>Rover memory replay</h1>
+    <div class="source">{source}</div>
+  </header>
+  <section class="shell" aria-label="Rover replay">
+    <div class="controls">
+      <button id="play" type="button">Play</button>
+      <button id="previous" type="button" aria-label="Previous frame">Back</button>
+      <button id="next" type="button" aria-label="Next frame">Next</button>
+      <label for="position">Step</label>
+      <input id="position" type="range" min="0" max="{last_frame}" value="0">
+      <output id="readout" for="position" aria-live="off">0 / {steps}</output>
+    </div>
+    <img id="frame" src="{first_frame}" alt="Rover route, prediction, ranking and exposure, and live metrics">
+  </section>
+  <footer>Episode {episode_id}</footer>
+</main>
+<script>
+  (() => {{
+    const pictures = {frames};
+    const timeline = {timeline};
+    const last = pictures.length - 1;
+    const image = document.getElementById('frame');
+    const slider = document.getElementById('position');
+    const readout = document.getElementById('readout');
+    const play = document.getElementById('play');
+    const previous = document.getElementById('previous');
+    const next = document.getElementById('next');
+    let position = 0;
+    let timer = null;
+
+    function show(index) {{
+      position = Math.max(0, Math.min(last, index));
+      image.src = pictures[position];
+      slider.value = position;
+      slider.setAttribute('aria-valuetext', `Step ${{timeline[position]}} of {steps}`);
+      readout.value = `${{timeline[position]}} / {steps}`;
+      previous.disabled = position === 0;
+      next.disabled = position === last;
+    }}
+
+    function pause() {{
+      clearInterval(timer);
+      timer = null;
+      play.textContent = 'Play';
+    }}
+
+    function move(index) {{
+      pause();
+      show(index);
+    }}
+
+    previous.addEventListener('click', () => move(position - 1));
+    next.addEventListener('click', () => move(position + 1));
+    slider.addEventListener('input', () => move(Number(slider.value)));
+    play.addEventListener('click', () => {{
+      if (timer !== null) {{
+        pause();
+        return;
+      }}
+      if (position === last) show(0);
+      play.textContent = 'Pause';
+      timer = setInterval(() => {{
+        show(position + 1);
+        if (position === last) pause();
+      }}, {interval});
+    }});
+    play.disabled = last === 0;
+    slider.disabled = last === 0;
+    show(0);
+  }})();
+</script>
+</html>

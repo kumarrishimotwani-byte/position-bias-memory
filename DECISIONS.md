@@ -97,6 +97,59 @@ table. Fix any mismatch before this entry is Accepted.
 - Impact: contracts/, stubs/, tests/, experiments/components.yaml; all members.
 - Commit:
 
+### D-007: Seeded map and recurring hazard masks
+- Date: 2026-11-19
+- By: Member 1 and agent
+- Status: Accepted
+- Context: Compare rover observations as recurring conditions change.
+- Decision: Keep one seeded four-terrain grid, with rocks impassable. Clear
+  conditions activate sand hazards, dust storms activate sand and slope
+  hazards, and winter activates slope hazards. Apply one regime per episode
+  and cycle through configurable blocks of episodes.
+- Alternatives: Redraw the map at each shift or change the regime mid-drive.
+- Impact: Simulator geometry, episode labels, and poster replay.
+- Commit: Recorded in Git by the D-007 commit message.
+
+### D-008: Episode observations and rover policy
+- Date: 2026-11-19
+- By: Member 1 and agent
+- Status: Accepted
+- Context: Member 2 needs labeled trajectories through the shared Episode contract.
+- Decision: Store x, y, a categorical terrain code, and an active-hazard
+  flag in the state vector. Store dx and dy in each action. Generate a
+  shortest-path drive with seeded exploration and save using the shared NPZ
+  writer. The default config generates 144 episodes across three regimes.
+- Alternatives: A random walk or a larger dataset.
+- Impact: Member 2 can load the dataset directly. The shared contract is unchanged.
+- Commit: Recorded in Git by the D-008 commit message.
+
+### D-009: Visit statistics and task outcomes
+- Date: 2026-11-19
+- By: Member 1 and agent
+- Status: Accepted
+- Context: The dataset report needs interpretable visitation statistics and
+  evaluation needs a rover outcome.
+- Decision: Group visits by grid coordinate and count initial positions in
+  visitation. Count each hazardous arrival after the initial position,
+  including repeated arrivals. Task success requires reaching the goal and
+  zero hazard hits.
+- Alternatives: Group visits by the full feature vector or count distinct
+  hazardous cells.
+- Impact: Dataset tables, the rank-frequency figure, and the task-success scorer.
+- Commit: Recorded in Git by the D-009 commit message.
+
+### D-010: Poster replay and panel configuration
+- Date: 2026-11-19
+- By: Member 1 and agent
+- Status: Accepted
+- Context: The three teammate panels need the same rover frame during replay.
+- Decision: Keep the scaffold's Matplotlib render(frame_state, ax) signature.
+  Resolve renderer roles from the shared YAML and export a self-contained HTML
+  replay. Allow real feedback data to be supplied per frame and label stub panels.
+- Alternatives: A live server or an animation that requires a video encoder.
+- Impact: The three existing stub modules and future teammate panels can plug in.
+- Commit: Recorded in Git by the D-010 commit message.
+
 ### D-013: Metric definitions
 - Date: 2026-11-20
 - By: Member 4 and agent (step 2)
@@ -261,6 +314,159 @@ table. Fix any mismatch before this entry is Accepted.
     the PBM-below-naive claim: that holds only under reinforced combined bias.
 - Impact: evaluation/metrics.py, reference_learners.py, runner.py,
   rq3_adapter.py, verifier.py, panel.py, rq4.py; D-014, D-016, D-018, D-019.
+
+### D-021: State tokenizer, BPE within a time step
+- Date: 2026-11-28
+- By: Member 3 and agent (step 1)
+- Status: Proposed
+- Context: BM25 needs discrete terms. A Memory is a window of steps, but a
+  Query is a single step (D-006, treated as final), so tokens that span
+  several steps could never appear in a query.
+- Decision:
+  - Each state or action number becomes a symbol. A column with at most
+    max_categories distinct values in the memories is categorical; any other
+    column is cut into quantile bins. Bins and merges are fitted on memories
+    only.
+  - One time step is a "word": state symbols, then action symbols. BPE merges
+    adjacent symbols within a word only; ties go to the pair that sorts first.
+  - Index and query terms are the base symbols plus every merged piece created
+    while applying the merges, so partial matches count.
+  - Query.target_next_state is never read.
+  - Zipf and Heaps are fitted by least squares on log-log axes over the final
+    BPE tokens (not the expanded index terms); Heaps at log-spaced n, reading
+    memories in stored order. No end-of-word symbol, since words are never
+    joined back into text.
+- Alternatives: BPE across time steps (a one-step query cannot match them);
+  rebuilding the query history from its episode (may be missing and can leak
+  the answer); tokenising the embedding (merges over vector dimensions mean
+  little and BM25 would largely repeat cosine search).
+- Observed (stub data only): both fits depend strongly on num_merges. From 0
+  merges to no limit, the Zipf exponent moves from 0.07 to about 0.73 and the
+  Heaps beta from 0.24 to 0.81. The vocabulary is capped by base symbols plus
+  merges, so it flattens at the default of 100 merges. Neither law should be
+  claimed from these fits. See notes/m3/step-01.md.
+- Impact: retrieval/tokenizer.py, laws.py, tokenizer_report.py;
+  experiments/rq2/tokenizer.yaml; Member 3 step 2. No contract change.
+- Commit:
+
+### D-022: BM25, cosine and hybrid retrievers
+- Date: 2026-11-28
+- By: Member 3 and agent (step 2)
+- Status: Proposed
+- Context: step 2 needs three retrievers behind the Retriever contract, and
+  BM25 and score fusion each have several common variants.
+- Decision:
+  - BM25 over an inverted index of the D-021 terms, k1 = 1.2, b = 0.75, with
+    IDF ln(1 + (N - df + 0.5) / (df + 0.5)), natural log. Each distinct query
+    term counts once.
+  - Cosine over Memory.embedding; a zero vector scores 0.
+  - Hybrid = w * cosine + (1 - w) * BM25, each min-max rescaled per query over
+    all memories, w = 0.5. Not tuned.
+  - Every retriever scores all memories; ties go to the smaller memory_id.
+  - experiments/components.yaml keeps the stub retriever for now.
+- Alternatives: the probabilistic IDF ln((N - df + 0.5) / (df + 0.5)), tried
+  first; the same floored at 0; reciprocal rank fusion for the hybrid.
+- Observed (stub data, 5 seeds): with the probabilistic IDF, 66% of query term
+  occurrences had negative weight and nearly every memory got a negative
+  score. Its top 10 shared 3.4 query terms on average, fewer than the 5.6 of
+  an average memory, so the ranking favoured memories that matched LESS. The
+  chosen form shares 8.3. A one-off comparison gave 8.2 for the floored form,
+  which scored 42% of memories exactly 0. The choice rests on this term
+  overlap, which does not use the oracle; mean oracle utility of BM25 stayed
+  at about the random level (0.32 before, 0.30 after).
+- Impact: retrieval/bm25.py, retrievers.py, retriever_report.py;
+  experiments/rq2/retrievers.yaml; Members 2 and 4; RQ2. No contract change.
+- Commit:
+
+### D-023: Personalised PageRank graph retriever (stretch step)
+- Date: 2026-11-28
+- By: Member 3 and agent (step 3)
+- Status: Proposed (logged before building, as the task doc requires)
+- Context: D-005 lists a PageRank graph retriever as an optional stretch.
+  Member 3 chose to build it.
+- Decision:
+  - Nodes are memories. Each links to its 10 most similar other memories by
+    embedding cosine, keeping only positive similarities; a memory with none
+    is a sink. A walker picks among a node's links uniformly.
+  - Personalisation: the 10 memories most similar to the query (positive
+    cosine only), weighted by that cosine. If there are none, uniform.
+  - r = d (P^T r + s v) + (1 - d) v, where s is the score on sinks, d = 0.85,
+    by power iteration. No setting is tuned.
+  - Ties (including unreached memories at 0) go to the smaller memory_id.
+  - It is an extra retriever; no research question depends on it.
+- Alternatives: deferring the step; edges between consecutive windows of an
+  episode (not testable on stub memories, whose episode ids are random) or by
+  shared tokens; BM25 or hybrid seeds; cosine-weighted edges.
+- Impact: retrieval/pagerank.py, retriever_report.py;
+  experiments/rq2/pagerank.yaml. No contract change.
+- Commit:
+
+### D-024: Tokenizer settings after the review of PRs #10 and #11
+- Date: 2026-11-28
+- By: Member 3 and agent
+- Status: Proposed (amends D-021)
+- Context: Member 4's review found that max_categories = 8 bins the rover's
+  x (14 values) and y (10 values) columns, so nearby positions become
+  indistinguishable to BM25.
+- Decision:
+  - max_categories = 16 in the code default and the experiments/rq2 configs.
+  - Recorded from D-021: BPE merges only neighbouring columns, in the order
+    state columns then action columns.
+  - Recorded from D-021 and D-022: indexing base symbols plus merged pieces
+    weights closer matches more and lengthens documents for BM25's b.
+- Alternatives: naming categorical columns explicitly in the config.
+- Impact: retrieval/tokenizer.py; experiments/rq2/*.yaml; notes/m3. Stub
+  results are unchanged. No contract change.
+- Commit:
+
+### D-025: Exposure model and attractiveness
+- Date: 2026-11-28
+- By: Member 3 and agent (step 4)
+- Status: Proposed
+- Context: the loop needs examination probabilities and the probability that
+  an examined memory is clicked, derived from the signed oracle utility.
+- Decision:
+  - PBM: gamma_i = 1 / i**eta. Cascade: examine from the top and stop at the
+    first click.
+  - alpha = max(0, utility) / largest utility in the oracle table, so a memory
+    that does not help is never clicked. A table with no positive utility is
+    rejected.
+  - Both models use the same number of random draws per session.
+- Alternatives: the stub's min-max rescaling (harmful memories get clicks);
+  rescaling per query.
+- Risk (untested on real data): one very large utility would make all other
+  clicks rare.
+- Impact: retrieval/exposure.py. Clicks differ from stubs/synthetic_feedback.
+- Commit:
+
+### D-026: Feedback loop and re-ranking rule
+- Date: 2026-11-28
+- By: Member 3 and agent (step 5)
+- Status: Proposed
+- Context: the loop must turn estimates into the next ranking, and how it
+  treats memories without feedback strongly affects RQ1 and RQ2.
+- Decision:
+  - Score = (clicks + n0 * prior) / (evidence + n0), n0 = 2, fixed before any
+    learner was run. prior = the retriever's score min-max rescaled per query.
+    evidence = the estimate's `evidence` array if present, else its counts.
+  - Every query is ranked each round; estimates update at the end of the round.
+  - With probability swap_prob (0.1) a session swaps two ranks of the top k.
+  - Random numbers depend on (seed, round, query), so runs with different
+    learners share them.
+  - An optional grade(log) hook changes the newest round's clicks before the
+    learner sees them; it may change nothing else.
+  - run_loop needs the memory set, oracle and retriever, which the call shape
+    in evaluation/runner.py (oracle only) cannot provide. Member 4 to adapt.
+  - The log is labelled stub if the memory set, oracle, retriever or any
+    estimate is a stub.
+  - experiments/components.yaml keeps the stub feedback and panel for now.
+- Alternatives: unseen memories scored 0 (stronger lock-in, partly by
+  construction); exploring memories below the top k.
+- Limitation: swaps stay within the top k, so a memory below it is shown only
+  if the scores move it up.
+- Impact: retrieval/loop.py, panel.py, loop_report.py;
+  experiments/rq2/loop.yaml; Members 1, 2 and 4. No contract change.
+- Commit:
 
 ### D-021: State tokenizer, BPE within a time step
 - Date: 2026-11-28
