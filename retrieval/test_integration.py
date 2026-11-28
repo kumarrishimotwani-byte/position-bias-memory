@@ -9,7 +9,7 @@ from evaluation.cascade import cascade_learner
 from evaluation.reference_learners import naive_learner as reference_naive
 from evaluation.reference_learners import pbm_learner as reference_pbm
 from retrieval.exposure import pbm_gamma
-from retrieval.integration_report import run, windows_from_episodes
+from retrieval.integration_report import main, run, windows_from_episodes
 from retrieval.learners import naive_learner, pbm_estimate
 from retrieval.loop import run_loop
 from retrieval.retrievers import BM25Retriever, CosineRetriever
@@ -70,6 +70,34 @@ def test_ranking_panel_plugs_into_member_1s_demo(episodes):
     html = render_demo(episodes[0], sim_config=SimulationConfig.from_json(
         "experiments/member1-simulator.json"), panels=panels, max_frames=2)
     assert "<html" in html.lower()
+
+
+def nothing_useful_oracle(memset, seed=0):
+    """A valid oracle table in which no memory lowers the error of any query."""
+    oracle = make_synthetic_oracle(memset, seed=seed)
+    oracle.utility = -np.abs(oracle.utility)
+    return oracle
+
+
+def test_report_shows_na_when_no_memory_is_useful(tmp_path, monkeypatch, capsys):
+    """Review of PR #27: NDCG is undefined then, and the report must still finish."""
+    with open(COMPONENTS) as f:
+        roles = yaml.safe_load(f)
+    roles["oracle"] = f"{__name__}:nothing_useful_oracle"
+    with open("experiments/rq2/integration.yaml") as f:
+        cfg = yaml.safe_load(f)
+    cfg.update(seeds=[0], components=str(tmp_path / "components.yaml"))
+    cfg["loop"]["n_rounds"] = 4
+    (tmp_path / "components.yaml").write_text(yaml.safe_dump(roles), encoding="utf-8")
+    (tmp_path / "config.yaml").write_text(yaml.safe_dump(cfg), encoding="utf-8")
+    monkeypatch.setattr("sys.argv", ["report", "--config", str(tmp_path / "config.yaml"),
+                                     "--out-dir", str(tmp_path / "out")])
+    main()
+    rows = [line.split() for line in capsys.readouterr().out.splitlines()
+            if line.startswith("  integration:")]
+    assert len(rows) == 2 * 7  # both exposure models, every method
+    assert all(row[2] == "N/A" for row in rows)      # NDCG undefined
+    assert all(row[4] != "N/A" for row in rows)      # loop measures still reported
 
 
 def test_report_labels_and_reproducibility(tmp_path):

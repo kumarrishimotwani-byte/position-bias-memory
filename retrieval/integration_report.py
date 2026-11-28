@@ -15,6 +15,10 @@ Two rankings are scored for each method after the last round:
                        without an estimate come last
 NDCG compares each with the oracle utility. Loop measures (share examined,
 Gini, Zipf exponent of retrieval counts) come from the log of that run.
+
+A metric can be undefined (NDCG when no memory is useful for any query); the
+metrics library then leaves it out. The CSV cell is empty and the printed table
+shows N/A. Printed means cover the seeds where the metric is defined.
 """
 from __future__ import annotations
 
@@ -118,6 +122,14 @@ def averages(records: list[MetricsRecord]) -> dict:
     return {key: {n: float(np.mean(v)) for n, v in vals.items()} for key, vals in grouped.items()}
 
 
+def table_row(config: str, method: str, values: dict) -> str:
+    """One printed line; a metric that is undefined for this run shows as N/A."""
+    cells = [format(values[name], spec) if name in values else "N/A"
+             for name, spec in (("ndcg@k", ".3f"), ("kendall_tau", "+.3f"),
+                                ("share_examined", ".3f"), ("gini_retrieval", ".3f"))]
+    return f"  {config:22s} {method:18s} " + "  ".join(f"{c:>6s}" for c in cells)
+
+
 def run(config_path: str, out_dir: str | None = None):
     with open(config_path) as f:
         cfg = yaml.safe_load(f)
@@ -149,8 +161,7 @@ def main() -> None:
     k = records[0].k
     print(f"\n[{records[0].source}] mean over seeds: ndcg@{k}, kendall_tau, share_examined, gini")
     for (config, method), v in averages(records).items():
-        print(f"  {config:22s} {method:18s} {v['ndcg@k']:.3f}  {v['kendall_tau']:+.3f}  "
-              f"{v['share_examined']:.3f}  {v['gini_retrieval']:.3f}")
+        print(table_row(config, method, v))
     print("\n".join(paths))
 
 

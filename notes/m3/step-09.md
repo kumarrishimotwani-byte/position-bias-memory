@@ -35,6 +35,8 @@ python -m retrieval.integration_report --config experiments/rq2/integration.yaml
 
 On these stubs, only the correction that matches the exposure model ends above the fixed ranking: PBM under PBM exposure (4 of 5 seeds, a difference about the size of its SD) and Cascade under Cascade exposure (5 of 5 seeds). Five seeds on synthetic data cannot settle this.
 
+**After review (PR #27).** If no memory is useful for any query, NDCG is undefined and the report crashed with a `KeyError`. It now prints N/A for any missing metric and finishes; a test runs the whole report on such a table.
+
 **Decisions.** D-035.
 
 **Still blocked.** Member 2's memories, oracle table and `prediction_error` are not on `main`, and Member 2's results differ between machines (review of PR #24). Memory sets and oracle tables must share one grid. Not run on Colab.
