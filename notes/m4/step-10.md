@@ -23,11 +23,16 @@ reproduces `experiments/rq4/results/stub_rq4_*` exactly; the seeds are fixed.
 reinforced-grader conditions and τ on shown memories. Both are reported
 alongside the original design; nothing was tuned.
 
-**Status: stub workflow check, not a result.** The feedback stub has a fixed
-ranking (no loop), and the learners are stand-ins. The mechanisms in the
-README (uniform leniency is order-preserving; PBM amplifies self-grading
-noise; only the verifier helps against it) must be re-checked once Members 2
-and 3's components land.
+**Status: open-loop replay on stubs, not a result.**
+- The feedback stub has a fixed ranking, and grades are corrupted after the
+  log is built, so corrupted clicks never change later rankings.
+- PBM gets the true γ, and the verifier uses the oracle.
+- The mechanisms in the README must be re-checked once Members 2 and 3's
+  components land and round-level injection is wired in.
+
+**Correction:** PBM falls below naive only under *reinforced* combined bias
+(0.513 vs 0.568). Under uniform combined bias it stays above (0.631 vs
+0.604). An earlier version said "under both biases", which was too broad.
 
 **What the next person needs:**
 - The real run needs Member 3's loop (step 5) and learners (steps 6–7), and

@@ -255,6 +255,10 @@ table. Fix any mismatch before this entry is Accepted.
     for v >= 0 and never raises a negative score.
   - The panel uses the OS temp directory and stays empty before the first
     checkpoint.
+  - The RQ4 README describes the current run as an open-loop replay (fixed
+    ranking, post-hoc grade corruption, true gamma, oracle-based verifier)
+    and lists the wiring the closed-loop comparison needs. It also corrects
+    the PBM-below-naive claim: that holds only under reinforced combined bias.
 - Impact: evaluation/metrics.py, reference_learners.py, runner.py,
   rq3_adapter.py, verifier.py, panel.py, rq4.py; D-014, D-016, D-018, D-019.
 - Commit:

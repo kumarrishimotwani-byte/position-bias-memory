@@ -10,14 +10,22 @@ This writes three files to `experiments/rq4/results/`:
 - `stub_rq4_damage.csv`: damage = metric(no_bias) − metric(condition) at the
   last round, paired by seed. Mean and sd are over 5 seeds.
 
-## Status: workflow check on STUB components, not a result
+## Status: open-loop REPLAY on stub components, not a result
 
-The memories, oracle and feedback are synthetic stubs, and the feedback stub
-uses a **fixed** ranking: there is no re-ranking loop yet. Naive and PBM are
-the D-014 stand-ins, and PBM is given the true γ. The numbers below show the
-pipeline works and point to mechanisms worth testing. They must not be
-quoted as findings until the real components replace the stubs (Member 4
-steps 9–10).
+What this run actually is:
+- **Replay, not a closed loop.** The feedback stub builds the whole log
+  from a **fixed** ranking first, and the self-grading injector corrupts
+  the grades afterwards. Corrupted clicks therefore never affect later
+  rankings, so the rich-get-richer loop that RQ4 asks about is absent.
+- **PBM is a best case.** The stand-in PBM learner gets the simulator's
+  *true* examination probabilities γ; a real learner must estimate them.
+- **The verifier is not independent.** LUCID's check is a noisy test of
+  the *oracle* utility, so it shares ground truth with the metric.
+- The memories, oracle and feedback are synthetic stubs; naive and PBM are
+  the D-014 stand-ins.
+
+The numbers below show that the pipeline works and point to mechanisms
+worth testing. They must not be quoted as findings.
 
 ## What the stub run shows (round 59, mean over 5 seeds)
 
@@ -36,20 +44,33 @@ Mechanisms to test on real data:
    favours familiar memories, or when it interacts with exposure.
 2. **A grader that favours familiar memories does more damage than exposure
    bias alone** (NDCG damage 0.201 vs 0.137).
-3. **PBM fixes exposure bias but amplifies self-grading noise.** Under both
-   biases it falls below naive, because dividing by small γ boosts inflated
-   clicks at low ranks.
+3. **PBM and reinforced self-grading.** PBM fixes exposure bias, but under
+   reinforced combined bias it falls below naive (0.513 vs 0.568), likely
+   because dividing by small γ boosts inflated clicks at low ranks. Under
+   *uniform* combined bias PBM stays above naive (0.631 vs 0.604).
 4. **The LUCID verifier is the only method that helps against self-grading**
-   (0.576 → 0.603).
+   (0.576 → 0.603), with the caveat above that its check uses the oracle.
 5. **Cascade is misspecified on PBM-generated logs:** it discards every click
    after the first, which is why it trails here. Judge it on Cascade logs.
 6. **Kendall τ over all memories** stays near 0.15 everywhere, because most
    memories are never shown and tie. Use `custom:kendall_tau_shown` (D-019).
 
-## Real run (after integration)
+## Real run: what must be wired first
 
-1. Copy `stub.yaml` to `real.yaml`.
-2. Point the roles at the real components. Use `overrides:` for Member 3's
-   learners (`learner_naive`, `learner_pbm`), and components.yaml for
-   memories, oracle and the feedback loop.
-3. Rerun. Outputs lose the `stub_` prefix only when no stub is used.
+Remapping components alone is **not** enough for the closed-loop RQ4.
+It also needs:
+
+1. **Round-level injection inside the loop (Member 3, step 5).** Call
+   `evaluation.bias_injection.inject_self_grading` on each round's
+   impressions *before* the ranker updates, so corrupted grades change the
+   next ranking.
+2. **An estimated-propensity PBM learner (Member 3, step 7)**, with γ
+   estimated from randomised swaps, set as `learner_pbm`. The runner gives
+   the true γ only to the reference stand-in.
+3. **An independent verifier (Member 2)**: `verify(query_id, memory_id)`
+   built from the world model's prediction error with and without the
+   memory, replacing `oracle_verifier`.
+4. **Real memories, oracle and feedback** in components.yaml (Members 2 and 3).
+
+Then copy `stub.yaml` to `real.yaml` and rerun. Outputs and damage rows are
+labelled `real` only when every record behind them is real.
