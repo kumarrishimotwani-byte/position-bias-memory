@@ -1,0 +1,6 @@
+\subsection{Rover simulator and episodes}
+\label{sec:rover-simulator}
+
+We generate a seeded grid with plain ground, impassable rocks, slopes, and sand. Episodes share the map and cycle through clear, dust-storm, and winter regimes in blocks. Sand is hazardous in clear conditions, both sand and slopes are hazardous during a dust storm, and slopes are hazardous in winter. A regime applies throughout an episode, so successive episodes can revisit the same location under different conditions. Recurring conditions also allow older experiences to become relevant again. The default corpus contains 144 episodes on a $14 \times 10$ grid, with 12 episodes per regime block.
+
+For each episode we sample plain start and goal cells from the largest traversable component. The rover moves in four cardinal directions, following shortest-path distances with seeded exploratory moves. Each record contains coordinates, a terrain code and a hazard indicator for each state, plus the action and hazard-hit flag for each transition. It also stores the terrain seed, regime identifier, and goal outcome. We count a hazard hit each time the rover enters a hazardous cell. Task success requires reaching the goal with zero hazard hits. The grid provides controlled ground truth for model evaluation. Physical rover performance would require separate validation.

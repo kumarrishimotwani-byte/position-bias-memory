@@ -5,14 +5,16 @@ One row per review at a checkpoint step. Ring: Member 1 reviewed by 2,
 
 | Date | Author (member, step) | Reviewer | Commit | Outcome | Notes |
 |------|-----------------------|----------|--------|---------|-------|
+| 2026-11-28 | Member 2, step 2 (predictor) | Member 3 | `b180acf` | Changes requested | Empty and arbitrary memory lists work on real episodes; 66 tests pass. Log D-023/D-024 here with free ids; add torch to requirements. Colab not checked. [GitHub review](https://github.com/kumarrishimotwani-byte/position-bias-memory/pull/14#pullrequestreview-6097701842) |
+| 2026-11-28 | Member 2, step 4 (oracle table) | Member 3 | `4bc8953` | Changes requested | Contract met, 200 pairs recomputed, loads in the loop; 69 tests pass. Results differ across machines, recorded seed is unused, D-025 not logged, heavy-tailed utilities. Colab not checked. [GitHub review](https://github.com/kumarrishimotwani-byte/position-bias-memory/pull/15#pullrequestreview-6097701919) |
 | 2026-11-19 | Member 4, step 1 (repo skeleton) | Member 1 | `db3c943` | Pending | Read AGENTS.md and reviewed the contract and stub layout. All 16 stub tests passed locally. Field-by-field comparison with the Task Tracker is still pending (D-006). |
+| 2026-11-28 | Member 1, step 3 (episodes) | Member 2 | `6cbc07f` | Approved | Tested at `adbc1d8`: tests pass (21), dataset identical on rerun, 144 episodes (48 per regime). Median drive is 9 steps and all 144 reach the goal. Colab and Task Tracker not checked. |
+| 2026-11-28 | Member 1, step 6 (demo shell) | Member 2 | `adbc1d8` | Approved | Demo plays; Member 2's prediction panel plugged in with no change to demo/ and updates with the rover. Colab and Task Tracker not checked. |
 | 2026-11-20 | Member 4, step 1 (repo skeleton) | Member 1 | `db3c943` | Changes requested | All 16 tests passed and 11 component roles loaded. The feedback stub crashes at `k=1` when a swap triggers. The D-006 field comparison awaits the Task Tracker. [GitHub review](https://github.com/kumarrishimotwani-byte/position-bias-memory/pull/1#pullrequestreview-5981135963) |
 | 2026-11-24 | Member 4, step 1 (repo skeleton) | Member 1 | `7613f65` | Retested, tracker check pending | All 18 tests passed. Forcing swaps at `k=1` produced 1,000 valid impressions and no swaps. [GitHub review](https://github.com/kumarrishimotwani-byte/position-bias-memory/pull/1#pullrequestreview-6036934061) |
 | 2026-11-24 | Member 4, step 3 (Cascade) | Member 1 | `f745809` | Changes requested | Verified the Cascade recurrence. Fix checkpoint loop metrics and label stand-in estimates. [GitHub review](https://github.com/kumarrishimotwani-byte/position-bias-memory/pull/6#pullrequestreview-6036963410) |
 | 2026-11-24 | Member 4, step 6 (runner) | Member 1 | `6d6f7cc` | Changes requested | Config-driven CSV and plot generation passed. Fix real episode handoff and provenance, learner wiring, and signed verifier demotion. [GitHub review](https://github.com/kumarrishimotwani-byte/position-bias-memory/pull/7#pullrequestreview-6036964069) |
 | 2026-11-24 | Member 4, step 10 (RQ4) | Member 1 | `d306e02` | Changes requested | Stub reruns reproduced. Fix mixed-source labeling and document the requirements for a closed-loop RQ4 run. [GitHub review](https://github.com/kumarrishimotwani-byte/position-bias-memory/pull/9#pullrequestreview-6036964790) |
-| 2026-11-28 | Member 2, step 2 (predictor) | Member 3 | `b180acf` | Changes requested | Empty and arbitrary memory lists work on real episodes; 66 tests pass. Log D-023/D-024 here with free ids; add torch to requirements. Colab not checked. [GitHub review](https://github.com/kumarrishimotwani-byte/position-bias-memory/pull/14#pullrequestreview-6097701842) |
-| 2026-11-28 | Member 2, step 4 (oracle table) | Member 3 | `4bc8953` | Changes requested | Contract met, 200 pairs recomputed, loads in the loop; 69 tests pass. Results differ across machines, recorded seed is unused, D-025 not logged, heavy-tailed utilities. Colab not checked. [GitHub review](https://github.com/kumarrishimotwani-byte/position-bias-memory/pull/15#pullrequestreview-6097701919) |
 | 2026-11-28 | Member 4, step 1 (repo skeleton) | Member 1 | `2bdf37e` | Approved after merge | All 18 tests passed on the final head. The Task Tracker comparison remains unrecorded. [GitHub approval](https://github.com/kumarrishimotwani-byte/position-bias-memory/pull/1#pullrequestreview-6097910568) |
 | 2026-11-28 | Member 4, step 3 (Cascade) | Member 1 | `1591e7c` | Approved | The round cutoff and reference learner provenance fixes pass. [GitHub review](https://github.com/kumarrishimotwani-byte/position-bias-memory/pull/6#pullrequestreview-6097726907) |
 | 2026-11-28 | Member 4, step 6 (runner) | Member 1 | `b4864f1` | Changes requested | Previous fixes pass. The RQ3 adapter needs to call the real feedback loop with memories, retriever, and learner. [GitHub review](https://github.com/kumarrishimotwani-byte/position-bias-memory/pull/7#pullrequestreview-6097727028) |
@@ -29,7 +31,7 @@ Merge SHAs are listed separately from the reviewed commits above.
 
 | PR | Step | Merged into main as |
 |----|------|---------------------|
-| #1 | Member 4, step 1 | `43d7960` (Member 1's approval came after the merge) |
+| #1 | Member 4, step 1 | `43d7960` at 18:12 IST, with no GitHub approval at the time; Member 1's approval (given outside GitHub, per the team) was recorded on GitHub at 18:35 IST |
 | #6 | Member 4, step 3 | `333dfef` |
 | #11 | Member 3, step 2 | `15bdc93` |
 | #13 | Member 3, step 5 | `7b6b091` |
