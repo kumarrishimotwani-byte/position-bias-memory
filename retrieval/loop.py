@@ -1,7 +1,9 @@
 """Member 3, step 5: the multi-round feedback loop that writes the Feedback log (D-026).
 
 Each round, for every query:
-  1. rank the memories by   (clicks + n0 * prior) / (evidence + n0)
+  1. rank the memories by one of two rules:
+       "blend"     (clicks + n0 * prior) / (evidence + n0)     (D-026, default)
+       "additive"  prior + weight * estimate                   (D-031)
   2. show the top k; with probability swap_prob swap two of those ranks
   3. sample examination and clicks (retrieval/exposure.py)
 At the end of the round:
@@ -11,7 +13,9 @@ At the end of the round:
 prior     the retriever's score for the memory, min-max rescaled per query
 clicks    learner's estimate * evidence
 evidence  the estimate's `evidence` array if it has one, else its `counts`
-With no evidence the score is the prior. With learner=None the ranking never
+With no evidence the score is the prior under both rules: "blend" then moves a
+shown memory toward its click rate (which can drop it below unshown ones), while
+"additive" can only raise it. With learner=None the ranking never
 changes (apart from swaps).
 """
 from __future__ import annotations
@@ -28,6 +32,7 @@ from retrieval.retrievers import min_max
 Learner = Callable[..., EstimatedUtility]   # learner(log, query_ids, memory_ids)
 Grader = Callable[[FeedbackLog], FeedbackLog]
 
+RULES = ("blend", "additive")
 DTYPES = {"round": np.int64, "query_id": np.int64, "rank": np.int64, "memory_id": np.int64,
           "examined": bool, "click": np.int8, "swapped": bool}
 STREAM = 31  # keeps the loop's random numbers independent of the stubs' (D-017)
@@ -62,10 +67,19 @@ def blended_scores(prior: np.ndarray, estimate: EstimatedUtility | None, n0: flo
     return (clicks + n0 * prior) / (evidence + n0)
 
 
+def additive_scores(prior: np.ndarray, estimate: EstimatedUtility | None,
+                    weight: float) -> np.ndarray:
+    """prior + weight * estimate; a memory without an estimate gets no bonus."""
+    if estimate is None:
+        return prior
+    return prior + weight * np.nan_to_num(estimate.values, nan=0.0)
+
+
 def run_loop(memset: MemorySet, oracle: OracleUtility, retriever: Retriever, *,
              n_rounds: int = 50, k: int = 10, exposure_model: str = "pbm", eta: float = 1.0,
              swap_prob: float = 0.1, n0: float = 2.0, learner: Learner | None = None,
-             grade: Grader | None = None, seed: int = 0) -> FeedbackLog:
+             grade: Grader | None = None, seed: int = 0, rule: str = "blend",
+             weight: float = 1.0) -> FeedbackLog:
     """Run the loop and return the log the agent saw (after grading, if any).
 
     grade(log so far) must return a log with the same rows; only the clicks of
@@ -80,6 +94,10 @@ def run_loop(memset: MemorySet, oracle: OracleUtility, retriever: Retriever, *,
         raise ValueError("swap_prob must lie in [0, 1]")
     if not n0 > 0:
         raise ValueError("n0 must be positive")
+    if rule not in RULES:
+        raise ValueError(f"rule must be one of {RULES}")
+    if not weight >= 0:
+        raise ValueError("weight must be non-negative")
     pbm_gamma(1, eta)  # rejects a negative eta
     memset.validate()
     if not memset.memories or not memset.queries:
@@ -109,7 +127,8 @@ def run_loop(memset: MemorySet, oracle: OracleUtility, retriever: Retriever, *,
                            source="stub" if stub else "real")
 
     for r in range(n_rounds):
-        scores = blended_scores(prior, estimate, n0)
+        scores = (blended_scores(prior, estimate, n0) if rule == "blend"
+                  else additive_scores(prior, estimate, weight))
         new = {c: [] for c in COLUMNS}
         for qi, qid in enumerate(query_ids):
             # One stream per (round, query): runs with different learners share it.

@@ -9,7 +9,7 @@ import pytest
 
 from contracts import EstimatedUtility, FeedbackLog
 from retrieval.exposure import attractiveness
-from retrieval.loop import blended_scores, prior_scores, run_loop
+from retrieval.loop import additive_scores, blended_scores, prior_scores, run_loop
 from retrieval.loop_report import run
 from retrieval.panel import render
 from retrieval.retrievers import CosineRetriever
@@ -118,6 +118,21 @@ def test_blending_worked_example():
     assert blended_scores(np.array([[0.9, 0.5]]), est, 2.0)[0, 0] == pytest.approx(0.575)
 
 
+def test_additive_worked_example():
+    # A: prior 0.9, click share 0.25.  B: prior 0.5, never shown.  w = 1
+    est = EstimatedUtility("naive", np.array([0]), np.array([0, 1]),
+                           np.array([[0.25, np.nan]]), np.array([[8, 0]]))
+    assert additive_scores(np.array([[0.9, 0.5]]), est, 1.0) == pytest.approx(
+        np.array([[1.15, 0.5]]))
+
+
+def test_additive_rule_never_drops_a_shown_memory_below_an_unshown_one(world):
+    log = _loop(world, n_rounds=40, swap_prob=0.0, learner=click_share, rule="additive")
+    shown = log.memory_id.reshape(40, 5, 5)
+    # Only the top 5 are ever shown, and no bonus is negative, so the set cannot change.
+    assert all(set(shown[r, q]) == set(shown[0, q]) for r in range(40) for q in range(5))
+
+
 def test_prior_is_rescaled_per_query(world):
     retriever = CosineRetriever()
     retriever.fit(world[0])
@@ -190,7 +205,8 @@ def test_source_is_stub_with_a_stub_retriever():
 
 
 @pytest.mark.parametrize("bad", [{"n_rounds": 0}, {"k": 0}, {"swap_prob": 2}, {"n0": 0},
-                                 {"eta": -1}, {"exposure_model": "x"}])
+                                 {"eta": -1}, {"exposure_model": "x"},
+                                 {"rule": "x"}, {"weight": -1}])
 def test_bad_settings(world, bad):
     with pytest.raises(ValueError):
         _loop(world, **bad)

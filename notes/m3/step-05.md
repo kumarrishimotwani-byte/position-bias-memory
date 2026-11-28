@@ -34,6 +34,8 @@ The PBM examination rates follow γ (1, 0.5, …, 0.1) within sampling noise. Un
 
 **Decisions.** D-026.
 
+**Added later (D-031).** `run_loop(..., rule="additive", weight=1.0)` scores prior + weight × estimate. The default is still `rule="blend"`, the D-026 score. See the step 7 note before choosing.
+
 **Limitations.** Swaps stay within the top k. The learner re-reads the whole log after each round, so run time grows with the square of the number of rounds. Not run on real memories or on Colab.
 
 **What the next person needs.**
