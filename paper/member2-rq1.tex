@@ -1,0 +1,67 @@
+% Member 2: RQ1. Numbers match notes/m2/step-09.md (rerun under D-033, 2026-11-28).
+\subsection{RQ1: Does the Retrieval Loop Degrade the World Model?}
+
+\paragraph{Setup.}
+The memory set is fixed: all memories are available from the first round, and the same
+cohort of held-out queries is ranked every round. In each of $50$ rounds the loop ranks
+every memory for every query, shows the top $k=5$, and samples examination and clicks from
+the position-based model with $\eta=1$. A naive learner re-estimates each memory's value as
+clicks over impressions, and the next round's ranking blends that estimate with the
+retriever's prior at $n_0=2$. Attractiveness is scaled within each query, which gives a
+click rate of $0.163$ per impression. We compare against a fixed cosine ranking, a reference
+ranking by measured single-memory utility, and a control in which every click is erased so
+that only the effect of having been shown remains. The reference ranking is not an optimum:
+utilities are measured one memory at a time and need not compose for a set of five.
+
+\paragraph{Unit of evidence.}
+Three data seeds each give their own world model, memory split and query cohort; three loop
+seeds inside each share that model. Loop seeds are therefore averaged first, and the claim
+rests on the three data seeds.
+
+\paragraph{Result.}
+Table~\ref{tab:rq1} reports round $50$. The loop improves ranking quality substantially:
+NDCG@5 rises from $0.497$ to $0.630$, a gain present in all nine runs. The effect on
+prediction error is $-0.072$, $-0.005$ and $+0.117$ across the three data seeds, a mean of
+$+0.013$ against a spread of $0.096$, so one data seed carries the mean and the direction is
+not established. The control isolates the clicks: with every click erased the error rises to
+$3.6145$, so the feedback itself lowers error by $0.047$ while the churn of the re-ranking
+rule raises it. Exposure does not concentrate, with every memory shown by the last round and
+a Gini coefficient of $0.128$.
+
+\begin{table}[t]
+\centering
+\begin{tabular}{lcc}
+\toprule
+ranking & latent error & NDCG@5 \\
+\midrule
+cosine (fixed) & 3.5545 & 0.497 \\
+naive (the loop) & 3.5678 & 0.630 \\
+no clicks (control) & 3.6145 & 0.514 \\
+reference (measured utility) & 3.1724 & 1.000 \\
+\bottomrule
+\end{tabular}
+\caption{RQ1 at round 50, averaged over nine runs. Lower error is better.}
+\label{tab:rq1}
+\end{table}
+
+\paragraph{Interpretation.}
+In this setting the feedback loop does not degrade the agent's world model. It makes the
+ranking markedly better, the clicks contribute positively once click volume is realistic,
+and the residual effect on prediction error is smaller than the variation between world
+models. We also find no rich-get-richer concentration of exposure. The gap that remains is
+between every learned ranking and the reference ordering, not between the loop and a static
+one.
+
+\paragraph{Threats to validity.}
+The result is sensitive to how attractiveness is derived from utility. Under the earlier
+table-wide scaling the utility table's heavy tail left a click rate of $0.011$, and in that
+setting a second machine produced the opposite sign ($-0.013$ against $+0.043$). The
+published utility table is byte-identical across machines, but the predictor that turns a
+ranking into an error is retrained per run and is not bitwise reproducible, which bounds how
+precisely any of these differences can be read. The no-click control holds the examination
+decay fixed, so it separates clicks from churn but cannot isolate position bias; that needs a
+paired run with uniform examination. The world model is small, trained on a few hundred short
+drives, and barely distinguishes terrain regimes (useful share $0.364$ for the query's own
+regime against $0.340$ for others, a gap that averaged $+0.005$ over three data seeds and was
+negative for one), so a loop that damaged regime-specific recall might not show up here at
+all. The naive learner is a stand-in for Member 3's, which returns identical numbers.
