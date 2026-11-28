@@ -23,7 +23,7 @@ reproduces `experiments/rq4/results/stub_rq4_closed_loop_*` (about 1 minute).
 `evaluation/test_closed_loop.py` checks the labels, reproducibility, and that
 corrupted grades change later rankings.
 
-**Decisions:** D-030 (closed loop) and D-029 (a bug fix found here: the
+**Decisions:** D-071 (closed loop) and D-070 (a bug fix found here: the
 familiarity-biased grader saturated to "everything is helpful").
 
 **Results (stub data, not findings):**

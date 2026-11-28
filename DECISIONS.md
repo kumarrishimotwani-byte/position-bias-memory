@@ -489,7 +489,7 @@ table. Fix any mismatch before this entry is Accepted.
 - Impact: evaluation/bias_injection.py; D-015; all reinforced RQ4 conditions.
 - Commit:
 
-### D-030: Closed-loop RQ4 on Member 3's feedback loop
+### D-071: Closed-loop RQ4 on Member 3's feedback loop
 - Date: 2026-11-28
 - By: Member 4 and agent (step 9)
 - Status: Proposed
