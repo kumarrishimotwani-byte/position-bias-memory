@@ -774,45 +774,6 @@ table. Fix any mismatch before this entry is Accepted.
 - Alternatives: a fixed cap on p (still saturates at the cap, with no
   relative effect); normalising by round number.
 - Impact: evaluation/bias_injection.py; D-015; all reinforced RQ4 conditions.
-- Commit:
-
-### D-071: Closed-loop RQ4 on Member 3's feedback loop
-- Date: 2026-11-28
-- By: Member 4 and agent (step 9)
-- Status: Proposed
-- Context: the replay RQ4 corrupted grades after the log was built, so
-  corrupted clicks never changed later rankings (review of #9).
-- Decision: a `loop:` section in an experiment config makes the runner
-  closed-loop (evaluation/closed_loop.py). Each method (naive, pbm, cascade,
-  lucid) is the learner inside `retrieval.loop:run_loop`, with
-  `inject_self_grading` as the per-round `grade`. The same seed is used, so
-  methods share randomness. `naive_fixed` (the loop with no learner) isolates
-  the effect of the loop, and `oracle` is the ranking ceiling. Checkpoint
-  estimates use the log up to that round, matching what the loop used to rank
-  the next round. Memory and oracle stay on stubs until Member 2's step 8 is
-  fixed; PBM keeps the true gamma and the verifier stays oracle-based.
-- Alternatives: wrapping the stub feedback in a loop of my own (rejected:
-  it would duplicate Member 3's step 5).
-- Impact: evaluation/closed_loop.py, runner.py, plots.py;
-  experiments/rq4/stub_closed_loop.yaml; depends on PR #13.
-- Commit:
-
-### D-072: Closed-loop RQ4 pins every run_loop setting in its config
-- Date: 2026-11-28
-- By: Member 4 and agent
-- Status: Proposed
-- Context: Member 3 changed run_loop's defaults on main (rule mixed,
-  explore_prob 0.1, alpha_scale query). The closed-loop RQ4 relied on the
-  defaults, so its numbers would have changed silently.
-- Decision: evaluation/closed_loop.py passes every key of the config's
-  `loop:` section (except `run` and `retriever`) to run_loop, and rejects
-  keys run_loop does not accept. experiments/rq4/stub_closed_loop.yaml pins
-  rule: blend, explore_prob: 0.0, alpha_scale: table and n0: 2.0; with them
-  the committed results reproduce byte for byte on the new loop. Running
-  RQ4 under the new rules is a separate config, not a silent default change.
-- Alternatives: following run_loop's defaults (results would drift with
-  every upstream change).
-- Impact: evaluation/closed_loop.py; experiments/rq4/*closed_loop.yaml.
 
 ### D-073: Score the deployed policy; RQ3 adapter closed-loop path
 - Date: 2026-11-28
@@ -855,3 +816,41 @@ table. Fix any mismatch before this entry is Accepted.
   tuning toward a result).
 - Impact: experiments/rq4/stub.yaml, evaluation/metrics.py, evaluation/rq4.py.
 - Commit:
+
+### D-071: Closed-loop RQ4 on Member 3's feedback loop
+- Date: 2026-11-28
+- By: Member 4 and agent (step 9)
+- Status: Proposed
+- Context: the replay RQ4 corrupted grades after the log was built, so
+  corrupted clicks never changed later rankings (review of #9).
+- Decision: a `loop:` section in an experiment config makes the runner
+  closed-loop (evaluation/closed_loop.py). Each method (naive, pbm, cascade,
+  lucid) is the learner inside `retrieval.loop:run_loop`, with
+  `inject_self_grading` as the per-round `grade`. The same seed is used, so
+  methods share randomness. `naive_fixed` (the loop with no learner) isolates
+  the effect of the loop, and `oracle` is the ranking ceiling. Checkpoint
+  estimates use the log up to that round, matching what the loop used to rank
+  the next round. Memory and oracle stay on stubs until Member 2's step 8 is
+  fixed; PBM keeps the true gamma and the verifier stays oracle-based.
+- Alternatives: wrapping the stub feedback in a loop of my own (rejected:
+  it would duplicate Member 3's step 5).
+- Impact: evaluation/closed_loop.py, runner.py, plots.py;
+  experiments/rq4/stub_closed_loop.yaml; depends on PR #13.
+- Commit:
+
+### D-072: Closed-loop RQ4 pins every run_loop setting in its config
+- Date: 2026-11-28
+- By: Member 4 and agent
+- Status: Proposed
+- Context: Member 3 changed run_loop's defaults on main (rule mixed,
+  explore_prob 0.1, alpha_scale query). The closed-loop RQ4 relied on the
+  defaults, so its numbers would have changed silently.
+- Decision: evaluation/closed_loop.py passes every key of the config's
+  `loop:` section (except `run` and `retriever`) to run_loop, and rejects
+  keys run_loop does not accept. experiments/rq4/stub_closed_loop.yaml pins
+  rule: blend, explore_prob: 0.0, alpha_scale: table and n0: 2.0; with them
+  the committed results reproduce byte for byte on the new loop. Running
+  RQ4 under the new rules is a separate config, not a silent default change.
+- Alternatives: following run_loop's defaults (results would drift with
+  every upstream change).
+- Impact: evaluation/closed_loop.py; experiments/rq4/*closed_loop.yaml.
