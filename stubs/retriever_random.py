@@ -10,7 +10,7 @@ class RandomRetriever:
     name = "random_stub"
 
     def __init__(self, seed: int = 0):
-        self.rng = np.random.default_rng(seed)
+        self.rng = np.random.default_rng([seed, 5])  # salted: independent of other stubs
         self.ids = None
 
     def fit(self, memories: MemorySet) -> None:

@@ -12,7 +12,7 @@ from contracts import EstimatedUtility, MetricsRecord, OracleUtility
 
 def compute_metrics(estimate: EstimatedUtility, oracle: OracleUtility, k: int = 10,
                     seed: int = 0) -> MetricsRecord:
-    rng = np.random.default_rng(seed + max(estimate.round, 0))
+    rng = np.random.default_rng([seed, 7, max(estimate.round, 0)])
     return MetricsRecord(
         method=estimate.method, round=estimate.round, k=k, seed=seed, source="stub",
         values={"ndcg@k": float(rng.uniform(0.3, 0.9)),
