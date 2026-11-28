@@ -195,6 +195,79 @@ table. Fix any mismatch before this entry is Accepted.
   (RQ2 comparison).
 - Commit:
 
+### D-015: Self-grading noise model
+- Date: 2026-11-20
+- By: Member 4 and agent (step 4)
+- Status: Proposed
+- Context: RQ4 needs self-grading bias that can be switched on and off
+  independently of exposure bias.
+- Decision: corrupt clicks only on examined rows. Leniency flips an
+  examined non-click to a click (false "helped"), harshness flips a click
+  to a non-click, and an optional reinforce term raises leniency with
+  log(1 + prior retrievals) of the memory, a grader that trusts familiar
+  memories. Exposure bias stays controlled by the examination model (eta).
+- Alternatives: noise on unexamined rows too (rejected: it breaks the
+  Feedback contract); utility-dependent grader noise.
+- Impact: evaluation/bias_injection.py; RQ4.
+- Commit:
+
+### D-016: LUCID-style verifier baseline
+- Date: 2026-11-20
+- By: Member 4 and agent (step 5)
+- Status: Proposed
+- Context: the proposal lists a verifier-based demotion "in the spirit of
+  LUCID" as a baseline; it needs an independent signal, not clicks.
+- Decision: for each query, verify the n_verify highest-estimated memories
+  with verify(query_id, memory_id) -> bool, and multiply a failed memory's
+  value by `demotion` (default 0). In experiments the verifier is a noisy
+  check of oracle utility > 0; at integration it becomes Member 2's
+  prediction-error test (error without the memory > error with it).
+- Alternatives: verifying a random sample; re-weighting instead of demoting.
+- Observed (stub data): with lenient grading (0.6), the verifier raises
+  NDCG@5 from 0.535 to 0.578 (rank_noise 1.0) and from 0.287 to 0.371
+  (random ranker). It changes nothing when the logging ranker shows only
+  useful memories.
+- Impact: evaluation/verifier.py; RQ2/RQ4 baselines.
+- Commit:
+
+### D-017: Independent random streams in stubs
+- Date: 2026-11-20
+- By: Member 4 and agent
+- Status: Proposed (stubs/ change; needs all four members)
+- Context: stubs seeded with the same `seed` drew identical random numbers,
+  so the feedback stub's ranking noise equalled the oracle stub's utility
+  noise. A "random" ranker then picked exactly the luckiest memories.
+- Decision: each stub salts its generator, default_rng([seed, salt]), with
+  a distinct salt; there is a regression test in tests/test_stubs.py. Stub
+  outputs for a given seed change; real components are unaffected.
+- Impact: stubs/*; Member 1's RQ3 stub check numbers will shift slightly.
+- Commit: on branch m4/step-01-skeleton
+
+### D-018: Experiment runner, plot style and RQ3 adapter
+- Date: 2026-11-20
+- By: Member 4 and agent (step 6)
+- Status: Proposed
+- Context: every RQ must regenerate from a config with fixed seeds, in one
+  figure style, and Member 1's RQ3 sweep needs a backend(case, episodes).
+- Decision:
+  - `python -m evaluation.runner --config experiments/<rq>/<name>.yaml`
+    runs memories -> oracle -> feedback -> optional self-grading ->
+    learners -> metrics at checkpoint rounds. It writes
+    `experiments/<rq>/results/[stub_]<name>_metrics.csv` and a figure.
+  - Components come from experiments/components.yaml plus per-config
+    `overrides`; naive and PBM default to the D-014 stand-ins. Output is
+    prefixed `stub_` and the figure title says STUB whenever a stub is used.
+  - Plots use one fixed colour, marker and line style per method, validated
+    for colour-vision deficiency. Every line gets a direct end label and a
+    marker, since two colours are low contrast; there are never dual axes.
+  - `evaluation.rq3_adapter:rq3_backend` implements Member 1's backend
+    contract and labels its records "stub" while any role is a stub, so
+    Member 1's sweep refuses it for a real run.
+- Alternatives: notebook-only experiments (not reproducible); Hydra configs
+  (extra dependency).
+- Impact: evaluation/runner.py, plots.py, rq3_adapter.py; experiments/rq4/;
+  Member 1 RQ3 integration.
+
 ### D-020: Review fixes to evaluation interfaces (PRs #6–#9)
 - Date: 2026-11-28
 - By: Member 4 and agent
@@ -682,96 +755,6 @@ table. Fix any mismatch before this entry is Accepted.
 - Impact: Member 1 poster visual and simulator methods handoff.
 - Commit: Recorded in Git by the D-011 commit message.
 
-### D-015: Self-grading noise model
-- Date: 2026-11-20
-- By: Member 4 and agent (step 4)
-- Status: Proposed
-- Context: RQ4 needs self-grading bias that can be switched on and off
-  independently of exposure bias.
-- Decision: corrupt clicks only on examined rows. Leniency flips an
-  examined non-click to a click (false "helped"), harshness flips a click
-  to a non-click, and an optional reinforce term raises leniency with
-  log(1 + prior retrievals) of the memory, a grader that trusts familiar
-  memories. Exposure bias stays controlled by the examination model (eta).
-- Alternatives: noise on unexamined rows too (rejected: it breaks the
-  Feedback contract); utility-dependent grader noise.
-- Impact: evaluation/bias_injection.py; RQ4.
-- Commit:
-
-### D-016: LUCID-style verifier baseline
-- Date: 2026-11-20
-- By: Member 4 and agent (step 5)
-- Status: Proposed
-- Context: the proposal lists a verifier-based demotion "in the spirit of
-  LUCID" as a baseline; it needs an independent signal, not clicks.
-- Decision: for each query, verify the n_verify highest-estimated memories
-  with verify(query_id, memory_id) -> bool, and multiply a failed memory's
-  value by `demotion` (default 0). In experiments the verifier is a noisy
-  check of oracle utility > 0; at integration it becomes Member 2's
-  prediction-error test (error without the memory > error with it).
-- Alternatives: verifying a random sample; re-weighting instead of demoting.
-- Observed (stub data): with lenient grading (0.6), the verifier raises
-  NDCG@5 from 0.535 to 0.578 (rank_noise 1.0) and from 0.287 to 0.371
-  (random ranker). It changes nothing when the logging ranker shows only
-  useful memories.
-- Impact: evaluation/verifier.py; RQ2/RQ4 baselines.
-- Commit:
-
-### D-017: Independent random streams in stubs
-- Date: 2026-11-20
-- By: Member 4 and agent
-- Status: Proposed (stubs/ change; needs all four members)
-- Context: stubs seeded with the same `seed` drew identical random numbers,
-  so the feedback stub's ranking noise equalled the oracle stub's utility
-  noise. A "random" ranker then picked exactly the luckiest memories.
-- Decision: each stub salts its generator, default_rng([seed, salt]), with
-  a distinct salt; there is a regression test in tests/test_stubs.py. Stub
-  outputs for a given seed change; real components are unaffected.
-- Impact: stubs/*; Member 1's RQ3 stub check numbers will shift slightly.
-- Commit: on branch m4/step-01-skeleton
-
-### D-018: Experiment runner, plot style and RQ3 adapter
-- Date: 2026-11-20
-- By: Member 4 and agent (step 6)
-- Status: Proposed
-- Context: every RQ must regenerate from a config with fixed seeds, in one
-  figure style, and Member 1's RQ3 sweep needs a backend(case, episodes).
-- Decision:
-  - `python -m evaluation.runner --config experiments/<rq>/<name>.yaml`
-    runs memories -> oracle -> feedback -> optional self-grading ->
-    learners -> metrics at checkpoint rounds. It writes
-    `experiments/<rq>/results/[stub_]<name>_metrics.csv` and a figure.
-  - Components come from experiments/components.yaml plus per-config
-    `overrides`; naive and PBM default to the D-014 stand-ins. Output is
-    prefixed `stub_` and the figure title says STUB whenever a stub is used.
-  - Plots use one fixed colour, marker and line style per method, validated
-    for colour-vision deficiency. Every line gets a direct end label and a
-    marker, since two colours are low contrast; there are never dual axes.
-  - `evaluation.rq3_adapter:rq3_backend` implements Member 1's backend
-    contract and labels its records "stub" while any role is a stub, so
-    Member 1's sweep refuses it for a real run.
-- Alternatives: notebook-only experiments (not reproducible); Hydra configs
-  (extra dependency).
-- Impact: evaluation/runner.py, plots.py, rq3_adapter.py; experiments/rq4/;
-  Member 1 RQ3 integration.
-
-### D-019: RQ4 design additions after the stub workflow check
-- Date: 2026-11-20
-- By: Member 4 and agent (step 10)
-- Status: Proposed
-- Context: the first 2 x 2 stub run showed that uniform leniency is
-  order-preserving (CTR -> l + (1-l) rel), so it barely changes rankings, and
-  that Kendall tau over all memories is dominated by ties among never-shown
-  memories.
-- Decision: keep the 2 x 2 design and add two conditions with a
-  familiarity-reinforced grader (reinforce = 1.0, D-015). Report all six.
-  Add `custom:kendall_tau_shown` (tau over the memories shown for each
-  query) next to the all-memory tau. Nothing was removed or re-tuned.
-- Alternatives: change leniency until self-grading "matters" (rejected:
-  tuning toward a result).
-- Impact: experiments/rq4/stub.yaml, evaluation/metrics.py, evaluation/rq4.py.
-- Commit:
-
 ### D-070: Bounded familiarity term in the self-grading injector
 - Date: 2026-11-28
 - By: Member 4 and agent
@@ -781,7 +764,7 @@ table. Fix any mismatch before this entry is Accepted.
   with the log, so by round 5 of a 60-round run 99.5% of examined memories
   were graded helpful (100% by the end). The "reinforced" RQ4 conditions
   therefore measured "everything examined is helpful", not a grader that
-  favours familiar memories. (Renumbered from D-070: Members 1-3 use
+  favours familiar memories. (Renumbered from D-029: Members 1-3 use
   D-021 to D-058, so Member 4 uses D-07x from here on.)
 - Decision: p = leniency * (1 + reinforce * f), with f = prior retrievals of
   the memory / (1 + prior retrievals of the most-retrieved memory so far), so
@@ -815,4 +798,21 @@ table. Fix any mismatch before this entry is Accepted.
   replay path).
 - Impact: evaluation/policy.py, evaluation/rq3_adapter.py; Member 1's RQ3
   sweep; the closed-loop runner (#18).
+- Commit:
+
+### D-019: RQ4 design additions after the stub workflow check
+- Date: 2026-11-20
+- By: Member 4 and agent (step 10)
+- Status: Proposed
+- Context: the first 2 x 2 stub run showed that uniform leniency is
+  order-preserving (CTR -> l + (1-l) rel), so it barely changes rankings, and
+  that Kendall tau over all memories is dominated by ties among never-shown
+  memories.
+- Decision: keep the 2 x 2 design and add two conditions with a
+  familiarity-reinforced grader (reinforce = 1.0, D-015). Report all six.
+  Add `custom:kendall_tau_shown` (tau over the memories shown for each
+  query) next to the all-memory tau. Nothing was removed or re-tuned.
+- Alternatives: change leniency until self-grading "matters" (rejected:
+  tuning toward a result).
+- Impact: experiments/rq4/stub.yaml, evaluation/metrics.py, evaluation/rq4.py.
 - Commit:
