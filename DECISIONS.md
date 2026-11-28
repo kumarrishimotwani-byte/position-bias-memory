@@ -123,6 +123,33 @@ table. Fix any mismatch before this entry is Accepted.
 - Impact: Member 2 can load the dataset directly. The shared contract is unchanged.
 - Commit: Recorded in Git by the D-008 commit message.
 
+### D-009: Visit statistics and task outcomes
+- Date: 2026-11-19
+- By: Member 1 and agent
+- Status: Accepted
+- Context: The dataset report needs interpretable visitation statistics and
+  evaluation needs a rover outcome.
+- Decision: Group visits by grid coordinate and count initial positions in
+  visitation. Count each hazardous arrival after the initial position,
+  including repeated arrivals. Task success requires reaching the goal and
+  zero hazard hits.
+- Alternatives: Group visits by the full feature vector or count distinct
+  hazardous cells.
+- Impact: Dataset tables, the rank-frequency figure, and the task-success scorer.
+- Commit: Recorded in Git by the D-009 commit message.
+
+### D-010: Poster replay and panel configuration
+- Date: 2026-11-19
+- By: Member 1 and agent
+- Status: Accepted
+- Context: The three teammate panels need the same rover frame during replay.
+- Decision: Keep the scaffold's Matplotlib render(frame_state, ax) signature.
+  Resolve renderer roles from the shared YAML and export a self-contained HTML
+  replay. Allow real feedback data to be supplied per frame and label stub panels.
+- Alternatives: A live server or an animation that requires a video encoder.
+- Impact: The three existing stub modules and future teammate panels can plug in.
+- Commit: Recorded in Git by the D-010 commit message.
+
 ### D-013: Metric definitions
 - Date: 2026-11-20
 - By: Member 4 and agent (step 2)
