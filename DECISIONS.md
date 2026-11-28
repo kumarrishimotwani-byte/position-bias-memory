@@ -557,3 +557,33 @@ table. Fix any mismatch before this entry is Accepted.
 - Alternatives: waiting for Member 2; changing experiments/components.yaml.
 - Impact: experiments/rq2/, retrieval/integration_report.py. No contract change.
 - Commit:
+
+> **Member 2's decisions are D-050 to D-059.** They were renumbered from D-023 to
+> D-031 on 2026-11-28 to clear a clash with Members 3 and 4, so commit messages and
+> some step notes written before that date cite the old numbers.
+
+### D-052: Oracle utility
+- Date: 2026-11-28
+- By: Member 2 and agent
+- Status: Proposed
+- Context: D-006 names error_drop_vs_empty.
+- Decision: u(q,m) = latent MSE with no memory minus latent MSE with only m. Negative values kept. Useful means u > 0.02.
+- Alternatives: Marginal utility over random contexts.
+- Impact: Members 3 and 4.
+- Commit:
+
+### D-058: Publish the oracle table, with its limitation stated
+- Date: 2026-11-28
+- By: Member 2 and agent (step 8)
+- Status: Proposed, supersedes D-055
+- Context: D-055 held the real table back because the world model did not clearly prefer
+  memories from the query's own regime. The attempted fix was rejected (D-056), and RQ1,
+  RQ2 and RQ4 all need a real table to measure against.
+- Decision: Publish `experiments/rq1/results/oracle_utility.npz` and the sanity and utility
+  reports as real results. The error table (no memory 4.57, random 5 4.16, oracle top 5
+  3.50, oracle bottom 5 5.48) may be quoted. The regime split (useful share 0.364 same
+  against 0.340 other among older phases; mean gap over three data seeds +0.005, negative
+  for one) may NOT be quoted as evidence that memories are regime-specific, and any paper
+  or poster text using the table must carry that limitation.
+- Impact: notes/m2/step-08.md, paper/member2-rq1.tex, poster/member2-panel.md,
+  experiments/rq1/results/. No contract change.
