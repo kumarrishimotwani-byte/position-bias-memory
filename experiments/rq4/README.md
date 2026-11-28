@@ -38,7 +38,7 @@ worth testing. They must not be quoted as findings.
 | both, uniform | 0.604 | 0.631 | 0.620 | 0.228 | 0.273 |
 | both, familiarity-biased | 0.597 | 0.595 | 0.615 | 0.199 | 0.171 |
 
-> **Corrected 2026-11-28 (D-029).** An earlier version of this table used a
+> **Corrected 2026-11-28 (D-070).** An earlier version of this table used a
 > self-grading boost that grew with the log's length and saturated to "every
 > examined memory is helpful". The familiarity-biased rows and the claims
 > drawn from them (familiarity-biased grading hurting more than exposure bias;

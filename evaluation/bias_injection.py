@@ -16,7 +16,7 @@ noise, so RQ4 can turn each bias on and off separately:
                   most-retrieved memory so far), so 0 <= f < 1,
               modelling a grader that trusts familiar memories more. f is
               relative, so p never exceeds leniency * (1 + reinforce) however
-              long the log grows (D-029; the earlier log(1 + count) form grew
+              long the log grows (D-070; the earlier log(1 + count) form grew
               without bound and made every examined memory "helpful").
 
 Only examined rows can change, so the contract rule "clicks only where
