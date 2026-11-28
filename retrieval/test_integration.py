@@ -46,7 +46,8 @@ def episodes():
 
 @pytest.mark.parametrize("components", [COMPONENTS, STUBS])
 def test_every_configured_component_loads(components):
-    pytest.importorskip("torch")
+    if components == COMPONENTS:
+        pytest.importorskip("torch")
     assert load_components(components)["retriever"] is CosineRetriever
 
 
