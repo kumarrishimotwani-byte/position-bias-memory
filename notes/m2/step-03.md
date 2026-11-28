@@ -8,6 +8,6 @@
 
 **How to check it.** `python -m worldmodel.error`. With Member 1's demo: use `--components experiments/rq1/components.yaml`.
 
-**Decisions.** D-024 (order inside the top-k has no effect).
+**Decisions.** D-051 (order inside the top-k has no effect).
 
 **What the next person needs.** The demo episode may be one the predictor trained on, so the panel is an illustration, not a test. The title does not show the drive's data split.

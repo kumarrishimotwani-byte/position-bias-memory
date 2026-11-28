@@ -31,12 +31,21 @@ def utility_matrix(bundle, queries) -> np.ndarray:
     return table
 
 
-def make_oracle(memset, seed: int = 0) -> OracleUtility:
-    """The `oracle` role. `memset` must come from worldmodel.memory. The seed that
-    built the memory set also fixed the model, so `seed` is only recorded."""
+def make_oracle(memset, seed: int | None = None) -> OracleUtility:
+    """The `oracle` role. `memset` must come from worldmodel.memory.
+
+    The seed that built the memory set also fixed the model, so the table
+    records the bundle's seed and ignores anything else passed here
+    (review of PR #15).
+    """
+    bundle = memset.bundle
+    if seed is not None and seed != bundle.seed:
+        import warnings
+        warnings.warn(f"make_oracle(seed={seed}) ignored; the table was built with "
+                      f"seed {bundle.seed}", stacklevel=2)
     oracle = OracleUtility(memset.query_ids(), memset.memory_ids(),
-                           utility_matrix(memset.bundle, memset.queries),
-                           "error_drop_vs_empty", seed, memset.source)
+                           utility_matrix(bundle, memset.queries),
+                           "error_drop_vs_empty", bundle.seed, memset.source)
     oracle.validate()
     return oracle
 

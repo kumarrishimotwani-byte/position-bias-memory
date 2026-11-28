@@ -556,4 +556,13 @@ table. Fix any mismatch before this entry is Accepted.
     had brought back.
 - Alternatives: waiting for Member 2; changing experiments/components.yaml.
 - Impact: experiments/rq2/, retrieval/integration_report.py. No contract change.
+
+### D-052: Oracle utility
+- Date: 2026-11-28
+- By: Member 2 and agent
+- Status: Proposed
+- Context: D-006 names error_drop_vs_empty.
+- Decision: u(q,m) = latent MSE with no memory minus latent MSE with only m. Negative values kept. Useful means u > 0.02.
+- Alternatives: Marginal utility over random contexts.
+- Impact: Members 3 and 4.
 - Commit:

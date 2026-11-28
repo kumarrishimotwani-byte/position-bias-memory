@@ -10,6 +10,6 @@
 
 **How to check it.** `python -m worldmodel.oracle`.
 
-**Decisions.** D-025.
+**Decisions.** D-052.
 
 **What the next person needs.** DO NOT use the real table yet (see step 8). Utilities can be negative; Member 4's NDCG already clips them.
