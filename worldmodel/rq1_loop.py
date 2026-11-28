@@ -12,6 +12,7 @@ Needs retrieval/ from Member 3's branch. Labelled stub while the learner is a st
 from __future__ import annotations
 
 import dataclasses
+import inspect
 
 import numpy as np
 
@@ -32,6 +33,14 @@ def run_one(bundle, oracle, seed: int) -> tuple[list[MetricsRecord], dict]:
     def erase_clicks(log):
         return dataclasses.replace(log, click=np.zeros_like(log.click))
 
+    # Member 3's #21 added a mixed ranking rule, exploration and a per-query
+    # attractiveness scale. experiments/rq1/worldmodel.yaml pins them explicitly, and
+    # anything their run_loop does not take is dropped, so a later default cannot
+    # change this experiment silently (review of PR #24).
+    pinned = dict(bundle.cfg.get("loop_settings", {}))
+    accepted = inspect.signature(run_loop).parameters
+    pinned = {k: v for k, v in pinned.items() if k in accepted}
+
     def loop(grade=None):
         estimates = []
 
@@ -41,7 +50,8 @@ def run_one(bundle, oracle, seed: int) -> tuple[list[MetricsRecord], dict]:
 
         log = run_loop(memset, oracle, CosineRetriever(), learner=learner, grade=grade,
                        seed=seed, k=k, n_rounds=c["n_rounds"], eta=c["eta"],
-                       exposure_model=c["exposure_model"], swap_prob=c["swap_prob"], n0=c["n0"])
+                       exposure_model=c["exposure_model"], swap_prob=c["swap_prob"],
+                       n0=c["n0"], **pinned)
         return log, estimates
 
     log, estimates = loop()

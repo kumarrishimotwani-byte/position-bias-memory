@@ -1,69 +1,78 @@
 # Step 9: RQ1, does the loop hurt?
 
-**Status: done, with a stand-in naive learner.**
+**Status: run, but the result does not reproduce across machines, so no direction is
+claimed. Reviews of PR #24 (Members 3 and 1) are addressed here.**
 
-**What we are doing.** Running Member 3's feedback loop on the real memories for 50 rounds
-and asking whether the world model's prediction error ends up worse than it would have been
-under a fixed cosine ranking.
+**What we are doing.** Running Member 3's feedback loop (D-026) on the real memories for 50
+rounds and asking whether the world model's prediction error ends up worse than under a
+fixed cosine ranking.
 
 **Why.** Only examined ranks can be clicked, so clicks flow to memories that already rank
-highly. If that pushes genuinely useful memories out of the top k, the agent's world model
-should get worse over time. That is RQ1.
+highly. If that pushes useful memories out of the top k, the world model should get worse.
 
-**What I built.** `worldmodel/rq1_loop.py` compares four rankings on the same held-out
-queries, with the loop, the exposure model and the re-ranking rule all Member 3's (D-026):
+**The protocol, as the code actually runs it.** The memory set is fixed: every memory is
+available from round 0, and the same held-out query cohort is ranked every round. Memories
+do **not** accumulate over phases; that was the old mock loop (D-054) and the earlier
+write-up wrongly described it, which Member 3 caught.
+
+**What I built.** `worldmodel/rq1_loop.py` compares four rankings:
 
 - `cosine`: the loop with the prior only, so the ranking never moves
-- `naive`: the same loop, re-ranked each round by the naive click-through learner
-- `no_clicks`: a control, the same loop with every click erased, so only the effect of
-  having been shown remains (D-057)
-- `oracle`: memories ranked by measured utility, an upper bound
+- `naive`: the same loop, re-ranked each round by the naive click-through estimate
+- `no_clicks`: a control with every click erased, leaving only the effect of being shown (D-057)
+- `oracle`: a **reference** ranking by measured single-memory utility. Not an optimum:
+  utilities are measured one memory at a time and need not compose for a set of five.
 
-The naive learner is Member 4's stand-in (D-014), so every record is labelled `stub`.
+`worldmodel/rq1_report.py` rebuilds the tables from the saved CSV and aggregates by data
+seed (D-059). The loop's settings are pinned explicitly so that Member 3's #21 defaults
+cannot change the experiment silently.
 
-**How to check it.** `python -m worldmodel.rq1_loop experiments/rq1/worldmodel_chosen.yaml`.
-Outputs: `experiments/rq1/results/stub_rq1_loop.md`, `.png` and `_metrics.csv`.
+**How to check it.** `python -m worldmodel.rq1_loop experiments/rq1/worldmodel_chosen.yaml`,
+or `bash worldmodel/run_step9.sh` for steps 8 and 9 together. To re-report without rerunning:
+`python -m worldmodel.rq1_report --metrics experiments/rq1/results/stub_rq1_loop_metrics.csv`.
 
-**Result (Member 2's laptop, 50 rounds, k = 5, PBM with eta = 1, n0 = 2, three data seeds
-times three loop seeds).** Mean click rate per impression 0.0108.
+**Result, and why it is not a finding.** Three data seeds each have their own world model;
+the three loop seeds inside one share it, so the data seed is the unit of evidence and
+"7 of 9 runs" overstated the support.
 
 | ranking | latent error | NDCG@5 |
 |---|---|---|
 | cosine (fixed) | 3.5545 | 0.497 |
 | naive (the loop) | 3.5971 | 0.514 |
 | no clicks (control) | 3.6145 | 0.514 |
-| oracle | 3.1724 | 1.000 |
+| reference (utility) | 3.1724 | 1.000 |
 
-The loop raised prediction error in 7 of 9 runs, by 0.0425 on average. That is small: the
-gap between the fixed ranking and the oracle is 0.38, so the loop costs about a ninth of
-what perfect retrieval would gain. The harm is concentrated in one data seed, where all
-three runs lost about 0.155; for seed 7 two of three runs improved.
+Naive minus cosine, per data seed: -0.0385, +0.0106, +0.1556. Mean +0.0425 with a spread of
+0.1009 across the three, so the spread is larger than the mean. On Member 3's machine the
+same config and seeds give +0.016, +0.018, -0.074, mean -0.0132. In both runs one data seed
+carries the mean and the sign of that mean differs between machines.
 
-Two things cut against the simple story. NDCG at 5 went slightly **up** under the loop
-(0.514 against 0.497), so the ranking got closer to the oracle's order while the prediction
-got worse. And the control is the larger effect: erasing every click left error at 3.6145,
-higher than the loop with clicks (3.5971), so the clicks themselves helped by 0.017 and the
-damage came from the re-ranking rule's churn rather than from biased feedback. Exposure was
-not concentrated: every memory was shown at least once by the last round and the Gini of
-retrieval counts was 0.080.
+**Why it differs between machines.** The published table is byte-identical everywhere (its
+SHA-256 is in `MANIFEST.sha256`), but `rq1_loop` retrains the predictor, and that is not
+bitwise reproducible across platforms and BLAS libraries. Member 3 rebuilt the table from
+the same episodes and seed and got a mean per-query rank correlation of 0.49 against mine,
+with 57.6% against 51.8% of queries having no useful memory. Loading the saved table would
+not fix this on its own, because the error that scores a ranking comes from the retrained
+model.
 
-**Honest answer to RQ1.** On this setup the loop does slightly hurt the world model, but
-not through the mechanism we predicted, and the effect is small next to the oracle gap and
-unstable across data seeds. We cannot claim a rich-get-richer collapse here.
+**What does hold on both machines.** NDCG improves slightly under the loop, and exposure
+does not concentrate (every memory shown, Gini 0.080). There is no rich-get-richer collapse
+in this setting.
 
-**Caveat raised in review of PR #15 (Member 3).** The utility table is heavy-tailed: 54%
-of pairs have |u| below 1e-4 and ten queries hold about 75% of the summed per-query best
-utility. Their click probability is max(0, u) divided by the largest utility in the table,
-so a few huge values shrink everything else, and only about 5% of queries have any memory
-worth clicking. That is why our click rate is 0.0108 per impression: the loop here is fed
-very sparse feedback, which is a further reason the effect we measure is small. A per-query
-or winsorised mapping would give the loop more to work with; that is Member 3's D-025 to
-change, and the comparison should be rerun afterwards.
+**Clicks are scarce, and that bounds everything.** The utility table is heavy-tailed, so
+under the attractiveness mapping only about 5% of queries have a memory likely to be
+clicked and the click rate is 0.0108 per impression. Member 3's per-query mapping (their
+D-033, PR #21) raises it to about 0.18, and under it their machine finds the loop slightly
+*helpful*. No conclusion about the role of clicks should be drawn from this setting, and the
+earlier claim that "the clicks are not the cause" is withdrawn.
 
-**Decisions.** D-054 (protocol), D-057 (the no-clicks control), D-058 (publishing the
-table this is measured against).
+**What the control can and cannot do.** Erasing clicks separates the clicks from the
+re-ranking rule's churn. It holds the examination decay fixed, so it cannot isolate position
+bias; that needs a paired run with uniform examination (Member 1's point).
 
-**What the next person needs.** Member 3: swapping your real naive learner in is a one-line
-change in `run_one`, and the `stub` label comes off once it is yours. With `eta = 0` the
-position bias disappears and the loop should become harmless, which is the obvious next
-run. The result is bounded by the world model's weakness, so read step 8 first.
+**Decisions.** D-054 (protocol), D-057 (control), D-058 (publishing the table), D-059
+(reporting unit and the withdrawn claim).
+
+**What is needed before this is a result.** Member 3's #21 mapping and #19 learner merged,
+then one rerun on at least two machines with the per-seed table reported. Until then the
+records stay labelled `stub`.

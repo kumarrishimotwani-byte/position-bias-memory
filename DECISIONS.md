@@ -634,3 +634,23 @@ table. Fix any mismatch before this entry is Accepted.
   or poster text using the table must carry that limitation.
 - Impact: notes/m2/step-08.md, paper/member2-rq1.tex, poster/member2-panel.md,
   experiments/rq1/results/. No contract change.
+
+### D-059: The data seed is the unit of evidence, and the RQ1 claim is withdrawn
+- Date: 2026-11-28
+- By: Member 2 and agent (step 9, after the reviews of PR #24)
+- Status: Proposed
+- Context: The first RQ1 write-up counted nine runs, but the three loop seeds inside a data
+  seed share one world model, one memory split and one query cohort, so they are not
+  independent. Member 3 also reran the same config on another machine and got the opposite
+  sign, and Member 1 found the protocol paragraph described the old mock loop.
+- Decision: Average the loop seeds within a data seed first and report the spread across
+  data seeds; worldmodel/rq1_report.py rebuilds the tables that way from the saved CSV.
+  Report both machines side by side and state that the sign is not stable. Withdraw the
+  claim that the loop degrades the world model, and withdraw "the clicks are not the cause",
+  which rested on a click rate of 0.0108 that Member 3's D-033 mapping raises to about 0.18.
+  Keep every record labelled stub until a rerun reproduces on two machines.
+- Alternatives: more data seeds (the honest fix, but each costs a full retraining run);
+  loading the published table instead of rebuilding it (does not help, since the predictor
+  that scores a ranking is retrained too).
+- Impact: worldmodel/rq1_report.py, rq1_loop.py, notes/m2/step-09.md, paper/member2-rq1.tex.
+  No contract change.

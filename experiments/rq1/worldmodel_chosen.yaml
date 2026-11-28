@@ -68,3 +68,8 @@ rq1_loop:
   - 0
   - 1
   - 2
+loop_settings:   # pinned for this experiment (review of PR #24); see D-059
+  rule: blend            # Member 3's #21 default is "mixed"
+  explore_prob: 0.0      # their default is 0.1
+  alpha_scale: query     # their D-033 default; "table" was the old D-025 formula
+  min_best: 0.02         # Member 2's usefulness threshold
