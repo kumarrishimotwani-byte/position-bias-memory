@@ -372,3 +372,18 @@ table. Fix any mismatch before this entry is Accepted.
   the same at 0 and 0.02.
 - Impact: retrieval/exposure.py, loop.py, learner_report.py.
 - Commit:
+
+### D-034: Zero clicks when nothing is useful; numeric settings must be finite
+- Date: 2026-11-28
+- By: Member 3 and agent
+- Status: Proposed (changes D-025 and D-033)
+- Context: Member 1's reviews of PRs #13 and #20. A contract-valid oracle with
+  no positive utility stopped the loop, and weight = inf produced inf and nan
+  scores.
+- Decision:
+  - attractiveness returns zeros, instead of raising, when no query (or the
+    whole table) has utility above min_best. Memories are still examined.
+  - eta, n0, weight and min_best must be finite.
+- Alternatives: keep the error and make every caller filter such slices.
+- Impact: retrieval/exposure.py, loop.py. Earlier configs give the same output.
+- Commit:

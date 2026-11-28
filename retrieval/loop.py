@@ -111,12 +111,12 @@ def run_loop(memset: MemorySet, oracle: OracleUtility, retriever: Retriever, *,
         raise ValueError(f"exposure_model must be one of {EXPOSURE_MODELS}")
     if not 0 <= swap_prob <= 1:
         raise ValueError("swap_prob must lie in [0, 1]")
-    if not n0 > 0:
-        raise ValueError("n0 must be positive")
+    if not 0 < n0 < np.inf:
+        raise ValueError("n0 must be finite and positive")
     if rule not in RULES:
         raise ValueError(f"rule must be one of {RULES}")
-    if not weight >= 0:
-        raise ValueError("weight must be non-negative")
+    if not 0 <= weight < np.inf:
+        raise ValueError("weight must be finite and non-negative")
     if not 0 <= mix <= 1 or not 0 <= explore_prob <= 1:
         raise ValueError("mix and explore_prob must lie in [0, 1]")
     pbm_gamma(1, eta)  # rejects a negative eta
