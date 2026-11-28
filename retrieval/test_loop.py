@@ -9,7 +9,8 @@ import pytest
 
 from contracts import EstimatedUtility, FeedbackLog
 from retrieval.exposure import attractiveness
-from retrieval.loop import blended_scores, prior_scores, run_loop
+from retrieval.loop import (additive_scores, blended_scores, prior_scores, ranking_scores,
+                            run_loop)
 from retrieval.loop_report import run
 from retrieval.panel import render
 from retrieval.retrievers import CosineRetriever
@@ -27,6 +28,7 @@ def world():
 def _loop(world, **kw):
     kw.setdefault("n_rounds", 15)
     kw.setdefault("k", 5)
+    kw.setdefault("explore_prob", 0.0)  # exploration has its own tests below
     return run_loop(*world, CosineRetriever(), **kw)
 
 
@@ -118,6 +120,80 @@ def test_blending_worked_example():
     assert blended_scores(np.array([[0.9, 0.5]]), est, 2.0)[0, 0] == pytest.approx(0.575)
 
 
+def test_additive_worked_example():
+    # A: prior 0.9, click share 0.25.  B: prior 0.5, never shown.  w = 1
+    est = EstimatedUtility("naive", np.array([0]), np.array([0, 1]),
+                           np.array([[0.25, np.nan]]), np.array([[8, 0]]))
+    assert additive_scores(np.array([[0.9, 0.5]]), est, 1.0) == pytest.approx(
+        np.array([[1.15, 0.5]]))
+
+
+def test_additive_rule_never_drops_a_shown_memory_below_an_unshown_one(world):
+    log = _loop(world, n_rounds=40, swap_prob=0.0, learner=click_share, rule="additive")
+    shown = log.memory_id.reshape(40, 5, 5)
+    # Only the top 5 are ever shown, and no bonus is negative, so the set cannot change.
+    assert all(set(shown[r, q]) == set(shown[0, q]) for r in range(40) for q in range(5))
+
+
+def test_mixed_worked_example():
+    # A: prior 0.9, 8 showings.  The mixed score is half blend, half additive.
+    prior = np.array([[0.9, 0.5]])
+    for share, expected in ((0.25, (0.38 + 1.15) / 2), (0.0, (0.18 + 0.9) / 2)):
+        est = EstimatedUtility("naive", np.array([0]), np.array([0, 1]),
+                               np.array([[share, np.nan]]), np.array([[8, 0]]))
+        scores = ranking_scores(prior, est, "mixed", n0=2.0, weight=1.0, mix=0.5)
+        assert scores == pytest.approx(np.array([[expected, 0.5]]))
+        for mix, rule in ((0.0, "blend"), (1.0, "additive")):
+            assert ranking_scores(prior, est, "mixed", mix=mix) == pytest.approx(
+                ranking_scores(prior, est, rule))
+
+
+def test_exploration_shows_one_memory_from_below_the_top_k(world):
+    plain = _loop(world, swap_prob=0.0).memory_id.reshape(15, 5, 5)
+    shown = _loop(world, swap_prob=0.0, explore_prob=1.0).memory_id.reshape(15, 5, 5)
+    changed = shown != plain
+    assert np.all(changed.sum(axis=2) == 1)
+    for r in range(15):
+        for q in range(5):
+            assert len(set(shown[r, q])) == 5
+            assert not set(shown[r, q][changed[r, q]]) & set(plain[r, q])
+
+
+def test_exploration_reaches_every_memory_at_every_rank(world):
+    log = _loop(world, n_rounds=300, explore_prob=1.0, swap_prob=0.0)
+    assert len(np.unique(log.memory_id)) == 40
+    usual = _loop(world, n_rounds=1, swap_prob=0.0)
+    newcomers = ~np.isin(log.memory_id, usual.memory_id)
+    assert set(log.rank[newcomers]) == {1, 2, 3, 4, 5}
+
+
+def test_additive_rule_with_exploration_can_admit_a_new_memory(world):
+    first = set(_loop(world, n_rounds=1, swap_prob=0.0).memory_id)
+    stuck = _loop(world, n_rounds=80, swap_prob=0.0, learner=click_share, rule="additive")
+    free = _loop(world, n_rounds=80, swap_prob=0.0, learner=click_share, rule="additive",
+                 explore_prob=0.5)
+    assert set(stuck.memory_id) == first
+    assert set(free.memory_id) > first
+
+
+def test_no_exploration_when_everything_is_already_shown(world):
+    a = _loop(world, k=40, n_rounds=3, explore_prob=1.0)
+    assert np.array_equal(a.memory_id, _loop(world, k=40, n_rounds=3).memory_id)
+
+
+@pytest.mark.parametrize("model", ["pbm", "cascade"])
+def test_loop_with_nothing_useful_examines_but_never_clicks(model):
+    memset = make_synthetic_memories(n_memories=20, n_queries=3, seed=1)
+    oracle = make_synthetic_oracle(memset, seed=1)
+    oracle.utility = -np.abs(oracle.utility)
+    log = run_loop(memset, oracle, CosineRetriever(), n_rounds=5, k=5, exposure_model=model,
+                   learner=click_share)
+    log.validate()
+    assert not log.click.any() and log.examined.any()
+    if model == "cascade":
+        assert log.examined.all()  # with no click, the reader goes to the bottom
+
+
 def test_prior_is_rescaled_per_query(world):
     retriever = CosineRetriever()
     retriever.fit(world[0])
@@ -190,7 +266,11 @@ def test_source_is_stub_with_a_stub_retriever():
 
 
 @pytest.mark.parametrize("bad", [{"n_rounds": 0}, {"k": 0}, {"swap_prob": 2}, {"n0": 0},
-                                 {"eta": -1}, {"exposure_model": "x"}])
+                                 {"eta": -1}, {"exposure_model": "x"},
+                                 {"rule": "x"}, {"weight": -1}, {"mix": 2},
+                                 {"explore_prob": -0.1}, {"alpha_scale": "x"},
+                                 {"weight": np.inf}, {"weight": np.nan}, {"n0": np.inf},
+                                 {"eta": np.inf}, {"min_best": np.nan}, {"mix": np.nan}])
 def test_bad_settings(world, bad):
     with pytest.raises(ValueError):
         _loop(world, **bad)
