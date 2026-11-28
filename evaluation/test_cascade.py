@@ -101,3 +101,14 @@ def test_pbm_reference_reproduces_lecture_example():
     log = _log(rows)
     est = pbm_learner(log, np.array([0]), np.array([7]), gamma=np.array([1.0, 0.8]))
     assert est.values[0, 0] == pytest.approx(0.40 / 0.80)
+
+
+def test_stand_in_learners_are_labelled_stub_even_on_real_logs():
+    """PR #6 review: stand-ins must never emit source='real'."""
+    a = np.array([[0, 0, 1, 0, 1], [0, 0, 2, 1, 0]], dtype=np.int64)
+    real = FeedbackLog(a[:, 0], a[:, 1], a[:, 2], a[:, 3], np.ones(2, bool),
+                       a[:, 4].astype(np.int8), np.zeros(2, bool), source="real")
+    q, ids = np.array([0]), np.array([0, 1])
+    assert naive_learner(real, q, ids).source == "stub"
+    assert pbm_learner(real, q, ids, gamma=np.array([1.0, 0.5])).source == "stub"
+    assert cascade_learner(real, q, ids).source == "real"  # the Cascade learner is the real one
