@@ -88,7 +88,8 @@ def build_team_replay(
     subset.bundle = bundle  # Member 2's oracle resolves the trained predictor from this bundle.
     oracle = make_oracle(subset, seed=bundle.seed)
     log = run_loop(subset, oracle, CosineRetriever(), seed=bundle.seed,
-                   n_rounds=chosen.length, k=k, learner=naive_learner)
+                   n_rounds=chosen.length, k=k, learner=naive_learner,
+                   rule="blend", explore_prob=0.0, alpha_scale="table")
 
     panels = {
         "panel_prediction": partial(render_prediction, bundle=bundle),

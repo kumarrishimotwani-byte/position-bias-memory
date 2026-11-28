@@ -13,6 +13,8 @@ trained world model and prediction panel, Member 3's closed feedback loop and
 ranking panel, and Member 4's metrics panel. It uses one drive from the world
 model's held-out query-episode split. Member 3's cosine retriever and naive
 learner rerank all queries from that drive each feedback round. The rover
+preview pins the D-026 blended ranking, table-wide attractiveness, and
+zero candidate exploration to reproduce its original settings. The rover
 frame for step `t` shows that step's query in feedback round `t`. The
 prediction panel receives the exact memory IDs shown in the ranking panel.
 The metrics panel plots mean NDCG over the drive's shown rankings in each
@@ -31,8 +33,8 @@ python -m demo --team-replay --episodes data/member1/episodes.npz \
 ```
 
 Open the self-contained HTML. Look for the provisional-oracle notice above
-the controls. The default seed and episode set select episode 5. A different
-`--episode-id` must be in the query split. Use `--worldmodel-config` to supply
+the controls. The demo selects the first drive in the held-out query split
+by default. A supplied `--episode-id` must be in that split. Use `--worldmodel-config` to supply
 another Member 2 config. The model trains or loads from its cache according
 to that config. The stock demo can still run independently with the stub
 panels. `--metrics-csv` supports a single condition from a separate runner
