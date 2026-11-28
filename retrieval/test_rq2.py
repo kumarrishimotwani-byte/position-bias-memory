@@ -2,7 +2,8 @@ import numpy as np
 import pytest
 import yaml
 
-from retrieval.rq2 import paired_summary, report, run, t_critical
+from contracts import load_records
+from retrieval.rq2 import average_loop_seeds, paired_summary, report, run, t_critical
 
 CONFIG = "experiments/rq2/rq2_stub.yaml"
 
@@ -77,3 +78,30 @@ def test_far_lite_slot_takes_any_retriever(tmp_path):
     rows = run(config, str(tmp_path / "out"))[0]
     far = [r for r in rows if r["method"] == "far_lite" and r["metric"] == "ndcg@k"]
     assert len(far) == 1 and far[0]["seeds"] == 2
+
+
+def test_data_and_loop_seeds_are_averaged_before_comparing(tmp_path):
+    config = small_config(tmp_path, data_seeds=[1, 2], loop_seeds=[0, 1, 2],
+                          clickable_measure=True,
+                          exposure={"pbm": {"exposure_model": "pbm", "eta": 1.0}})
+    rows, controls, paths = run(config, str(tmp_path / "out"))
+    raw = load_records(paths[0])
+    assert {r.seed for r in raw} == {100, 101, 102, 200, 201, 202}
+    units = average_loop_seeds(raw)
+    naive = [r for r in units if r.method == "naive" and r.config == "pbm|cosine|mixed|own_loop"]
+    assert sorted(r.seed for r in naive) == [1, 2]
+    assert naive[0].values["ndcg@k"] == pytest.approx(np.mean(
+        [r.values["ndcg@k"] for r in raw if r.method == "naive" and r.seed // 100 == naive[0].seed
+         and r.config == naive[0].config]))
+    ndcg = [r for r in rows if r["metric"] == "ndcg@k" and r["method"] == "pbm"]
+    assert all(r["seeds"] == 2 for r in ndcg)  # the data seed is the unit
+    assert any(r["metric"] == "custom:ndcg_clickable" for r in rows)
+
+
+def test_workers_do_not_change_the_numbers(tmp_path):
+    config = small_config(tmp_path, exposure={"pbm": {"exposure_model": "pbm", "eta": 1.0}})
+    one = run(config, str(tmp_path / "a"))[2]
+    two = run(config, str(tmp_path / "b"), workers=2)[2]
+    for a, b in zip(one[:2], two[:2]):
+        with open(a, "rb") as x, open(b, "rb") as y:
+            assert x.read() == y.read()

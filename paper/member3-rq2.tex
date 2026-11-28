@@ -1,0 +1,32 @@
+% Member 3: RQ2 results. Needs amsmath, graphicx and booktabs.
+% Numbers: experiments/rq2/results/rq2_real_summary.csv (D-037, mixed rule unless stated).
+\subsection{RQ2: Can the Loop Be Debiased?}
+\label{sec:rq2}
+
+\paragraph{Setup.} We use ten world models trained on the rover episodes (data seeds 10--19; 120--163 memories and 145--169 queries each) and average three loop seeds within each. Every learner drives its own 50-round loop at $k{=}10$, and the ranking it would show next is scored by NDCG@5 against the model's measured utility. A method \emph{helps} if the 95\% $t$ interval of its paired difference from naive click-through rate, over the ten data seeds, lies above zero.
+
+\paragraph{Result.} Table~\ref{tab:rq2} shows that each correction helps mainly when it matches how memories are examined. Under position-based examination the PBM correction beat naive from both starting retrievers (cosine $+0.008$, 95\% interval $[0.002,0.013]$; BM25 $+0.026$ $[0.016,0.036]$), while the cascade correction was worse. Under cascade examination the cascade correction helped ($+0.029$ and $+0.030$); PBM helped only from BM25 ($+0.015$; cosine $+0.001$, unclear). Without position bias PBM was indistinguishable from naive and the cascade correction was worse. The recovery is small: no correction closed more than 6\% of the gap between naive and the oracle ranking (NDCG 1). Learning itself mattered more, with naive beating the fixed starting ranking by $0.07$ to $0.22$. FAR-lite stayed below naive in all six settings.
+
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{llccccc}
+\toprule
+examination & start & fixed & naive & PBM & cascade & FAR-lite \\
+\midrule
+position-based & cosine & .373 & .524 & \textbf{.532} & .486 & .401 \\
+position-based & BM25 & .380 & .473 & \textbf{.499} & .451 & .401 \\
+cascade & cosine & .373 & .483 & .484 & \textbf{.513} & .401 \\
+cascade & BM25 & .380 & .453 & .468 & \textbf{.482} & .401 \\
+no bias & cosine & .373 & \textbf{.591} & .590 & .513 & .401 \\
+no bias & BM25 & .380 & \textbf{.548} & \textbf{.548} & .482 & .401 \\
+\bottomrule
+\end{tabular}
+\caption{NDCG@5 after 50 rounds, mean over ten data seeds (mixed ranking rule). Bold marks the highest learned value in each row.}
+\label{tab:rq2}
+\end{table}
+
+\paragraph{Robustness.} When all learners estimate from one shared log, PBM's advantage under biased examination persists ($+0.004$ to $+0.007$), but the cascade correction's does not (unclear under cascade examination), so its gain depends on how the loop uses its estimates. Under the second ranking rule PBM helped in two of the four biased settings and was unclear in the other two; the cascade pattern was unchanged. Restricted to queries that can receive a click, PBM was worse than naive in two BM25 settings under that rule.
+
+\paragraph{Threats to validity.} Kendall's $\tau$ against the oracle stayed near zero (below $0.05$ in every setting) for every method, so none recovers the ordering of the whole memory set. The world model barely separates terrain regimes, and between 11 and 136 queries per seed can ever be clicked. Clicks are simulated from the same utility used for scoring. Click learners are scored on the queries they received feedback on, whereas FAR-lite must generalise from separate training queries, so that comparison is not like for like. Many settings are reported without correction for multiple comparisons.

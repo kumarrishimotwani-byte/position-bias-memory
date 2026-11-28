@@ -711,3 +711,51 @@ table. Fix any mismatch before this entry is Accepted.
   own-loop advantage comes from the loop. The control passed. See
   notes/m3/step-10.md.
 - Commit:
+
+### D-037: RQ2 real run, design fixed before any method is scored
+- Date: 2026-11-28
+- By: Member 3 and agent (step 10)
+- Status: Proposed (approved by Member 3 on 2026-11-28 before the run; it
+  changes the use of the D-058 table and Member 2 has not yet agreed)
+- Context: Member 2's memories, oracle and FAR-lite are on main. A fit check,
+  which scored no method, found: the saved seed-7 table matches the memory
+  ids, but a rebuild on Member 3's machine correlates with it at only 0.49 per
+  query (rank). FAR-lite trains on utilities from the locally rebuilt model, so
+  judging it by the saved table would compare it with a different model. One
+  saved table also covers only one trained world model (D-059).
+- Decision:
+  - For data seeds 10 to 19 (not used in D-056's model choice), build on one
+    machine the world model, oracle table and FAR-lite scores, with
+    experiments/rq1/worldmodel_chosen.yaml, and save the tables and scores
+    with SHA-256 checksums. The comparison reads only these files.
+  - Three loop seeds (0, 1, 2) per data seed, averaged first. The data seed is
+    the unit: paired differences from naive over 10 data seeds, two-sided 95%
+    t interval, and the D-036 verdict rule.
+  - Every other setting as D-036: the same methods, plus FAR-lite as a fixed
+    ranking; exposure PBM, Cascade and no bias; priors cosine and BM25; mixed
+    rule (main) and blend; 50 rounds, k = 10, exploration 0.1, per-query
+    attractiveness with min_best 0.02; NDCG@5 main measure.
+  - All memories and queries of each seed as built; no subsampling.
+    (Corrected before the run: the counts differ by seed, 120 to 163 memories
+    and 145 to 169 queries. An earlier draft gave seed 7's 141 and 170.)
+    Queries that can be clicked range from 11 (seed 14) to 136 (seed 13). The
+    saved files passed their checksums, and a rebuild of seed 10 was identical.
+  - Added secondary measure: NDCG@5 over only the queries that can be clicked
+    (best utility above 0.02).
+  - Every condition is reported, including unfavourable ones. Nothing is
+    changed after results are seen; a rerun is allowed only for a bug, logged
+    here.
+- Alternatives: the single saved seed-7 table with 20 loop seeds (one world
+  model; unfair to FAR-lite); waiting for Member 2 to publish tables and
+  scores for several seeds.
+- Limitations known in advance: the world model barely separates regimes
+  (D-058); on seed 7, 138 queries count in NDCG but only 82 can be clicked;
+  numbers depend on the machine that built the tables, though the run is
+  repeatable from the saved files.
+- Impact: retrieval/rq2.py, experiments/rq2/. No contract change.
+- Observed (after the run; main measure, mixed rule): PBM helps in both PBM
+  exposure cells and one of two Cascade cells; Cascade helps in both Cascade
+  cells and hurts in both PBM cells; neither helps without bias; FAR-lite is
+  below naive in all six. Gains are small (at most about 6% of the gap to the
+  oracle) and Kendall tau stays near zero. See notes/m3/step-10.md.
+- Commit:

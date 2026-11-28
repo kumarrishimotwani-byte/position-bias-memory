@@ -1,8 +1,15 @@
 """Member 3, step 10: RQ2, can position-bias corrections recover memory utility?
 
     python -m retrieval.rq2 --config experiments/rq2/rq2_stub.yaml
+    python -m retrieval.rq2 --config experiments/rq2/rq2_real.yaml --workers 10
 
-The design, including the rule for calling a method helpful, is D-036.
+The design, including the rule for calling a method helpful, is D-036 for the
+rehearsal and D-037 for the real run.
+
+Seeds: with `seeds`, one seed drives both the data and the loop. With
+`data_seeds` and `loop_seeds`, loop seeds are averaged within each data seed
+first and differences are paired over data seeds; the metrics CSV keeps every
+run, with seed = 100 * data seed + loop seed.
 
 Two comparisons, each in every (exposure, prior, rule, seed) cell:
   own_loop  each learner drives its own feedback loop; scored is the ranking it
@@ -20,18 +27,22 @@ from __future__ import annotations
 import argparse
 import csv
 import os
+from concurrent.futures import ProcessPoolExecutor
 from functools import partial
 
 import numpy as np
 import yaml
 
-from contracts import EstimatedUtility, MetricsRecord, load_component, save_records
-from retrieval.exposure import pbm_gamma
+from contracts import (EstimatedUtility, MetricsRecord, OracleUtility, load_component,
+                       save_records)
+from evaluation.metrics import mean_ndcg
+from retrieval.exposure import attractiveness, pbm_gamma
 from retrieval.learners import pbm_estimate
 from retrieval.loop import prior_scores, ranking_scores
 
 NDCG = "ndcg@k"
-SECONDARY = (NDCG, "kendall_tau", "share_examined", "gini_retrieval")
+CLICKABLE = "custom:ndcg_clickable"  # NDCG over the queries that can be clicked (D-037)
+SECONDARY = (NDCG, "kendall_tau", "share_examined", "gini_retrieval", CLICKABLE)
 BASELINE = "naive"
 
 
@@ -80,8 +91,19 @@ def learners_for(cfg: dict, roles: dict, exposure: dict) -> dict:
     return out
 
 
-def run_cell(cfg: dict, roles: dict, exposure: str, prior_name: str, seed: int):
-    """All rules and methods for one (exposure, prior, seed).
+def clickable_ndcg(estimate: EstimatedUtility, oracle: OracleUtility, rows: np.ndarray,
+                   k: int) -> float:
+    """NDCG@k over the given query rows only."""
+    some = EstimatedUtility(estimate.method, estimate.query_ids[rows], estimate.memory_ids,
+                            estimate.values[rows], estimate.counts[rows], source=estimate.source)
+    table = OracleUtility(oracle.query_ids[rows], oracle.memory_ids, oracle.utility[rows],
+                          oracle.definition, oracle.seed, oracle.source)
+    return mean_ndcg(some, table, k)
+
+
+def run_cell(cfg: dict, roles: dict, exposure: str, prior_name: str, seed: int,
+             loop_seed: int | None = None):
+    """All rules and methods for one (exposure, prior, data seed, loop seed).
 
     Returns (records, control gap or None).
     """
@@ -92,6 +114,10 @@ def run_cell(cfg: dict, roles: dict, exposure: str, prior_name: str, seed: int):
     if not (np.array_equal(ids[0], oracle.query_ids)
             and np.array_equal(ids[1], oracle.memory_ids)):
         raise ValueError("the oracle table and memory set must share one grid")
+    loop_seed = seed if loop_seed is None else loop_seed
+    clickable = np.flatnonzero(attractiveness(
+        oracle, cfg["loop"].get("alpha_scale", "query"),
+        cfg["loop"].get("min_best", 0.0)).max(axis=1) > 0)
     settings = cfg["exposure"][exposure]
     learners = learners_for(cfg, roles, settings)
     make_prior = lambda: load_component(cfg["priors"][prior_name])()
@@ -107,11 +133,15 @@ def run_cell(cfg: dict, roles: dict, exposure: str, prior_name: str, seed: int):
                                     source=source)
         record = metrics(estimate, oracle, k=k, seed=seed, log=log,
                          config=f"{exposure}|{prior_name}|{rule}|{comparison}")
+        if cfg.get("clickable_measure") and len(clickable):
+            value = clickable_ndcg(estimate, oracle, clickable, k)
+            if not np.isnan(value):
+                record.values[CLICKABLE] = value
         records.append(record)
 
     def feedback(learner, rule):
         return load_component(roles["feedback"])(
-            memset, oracle, make_prior(), learner=learner, rule=rule, seed=seed, **loop)
+            memset, oracle, make_prior(), learner=learner, rule=rule, seed=loop_seed, **loop)
 
     for rule_index, rule in enumerate(cfg["rules"]):
         score_rule = {key: loop[key] for key in ("n0", "weight", "mix")}
@@ -146,6 +176,33 @@ def run_cell(cfg: dict, roles: dict, exposure: str, prior_name: str, seed: int):
     return records, control
 
 
+# --- many seeds ------------------------------------------------------------------
+
+def seed_pairs(cfg: dict) -> list[tuple[int, int]]:
+    """(data seed, loop seed) for every run."""
+    if "data_seeds" in cfg:
+        return [(d, s) for d in cfg["data_seeds"] for s in cfg["loop_seeds"]]
+    return [(s, s) for s in cfg["seeds"]]
+
+
+def _job(job):
+    return run_cell(*job)
+
+
+def average_loop_seeds(records: list[MetricsRecord]) -> list[MetricsRecord]:
+    """One record per (cell, method, data seed), from records of every loop seed."""
+    groups: dict = {}
+    for r in records:
+        groups.setdefault((r.config, r.method, r.seed // 100), []).append(r)
+    out = []
+    for (config, method, data_seed), rs in groups.items():
+        names = set.intersection(*(set(r.values) for r in rs))
+        values = {n: float(np.mean([r.values[n] for r in rs])) for n in sorted(names)}
+        out.append(MetricsRecord(method, rs[0].round, rs[0].k, values, config, data_seed,
+                                 rs[0].source))
+    return out
+
+
 # --- summary and figure ----------------------------------------------------------
 
 def summarise(records: list[MetricsRecord], rules: list[str]) -> list[dict]:
@@ -169,7 +226,7 @@ def summarise(records: list[MetricsRecord], rules: list[str]) -> list[dict]:
                 stats.update(verdict="baseline")
             elif method == "oracle":
                 stats.update(verdict="reference")
-            elif metric != NDCG:
+            elif metric not in (NDCG, CLICKABLE):
                 stats.update(verdict="")  # the verdict rule applies to NDCG only
             rows.append({"exposure": exposure, "prior": prior, "rule": rule,
                          "comparison": comparison, "method": method, "metric": metric,
@@ -217,29 +274,43 @@ def plot(path: str, rows: list[dict], cfg: dict, stub: bool) -> None:
                           [e.replace("_", " ") + " exposure" for e in exposures])
     axes[0][0].invert_yaxis()
     fig.legend(loc="outside lower center", ncol=4, fontsize=8, frameon=False)
-    note = " [STUB DATA: pipeline rehearsal, not a result]" if stub else ""
+    note = (" [STUB DATA: pipeline rehearsal, not a result]" if stub
+            else "\n" + cfg.get("figure_note", ""))
     fig.suptitle(f"RQ2, own loop, {rule} rule: right of the line beats naive" + note, fontsize=10)
     fig.savefig(path, dpi=180)
     plt.close(fig)
 
 
-def run(config_path: str, out_dir: str | None = None, progress: bool = False):
+def run(config_path: str, out_dir: str | None = None, progress: bool = False,
+        workers: int = 1):
     with open(config_path) as f:
         cfg = yaml.safe_load(f)
     with open(cfg["components"]) as f:
         roles = yaml.safe_load(f)
+    jobs = [(cfg, roles, exposure, prior, data_seed, loop_seed)
+            for exposure in cfg["exposure"] for prior in cfg["priors"]
+            for data_seed, loop_seed in seed_pairs(cfg)]
     records, controls = [], []
-    for exposure in cfg["exposure"]:
-        for prior in cfg["priors"]:
-            for seed in cfg["seeds"]:
-                new, control = run_cell(cfg, roles, exposure, prior, seed)
-                records += new
-                if control is not None:
-                    controls.append(control)
-            if progress:
-                print(f"done: {exposure} exposure, {prior} prior", flush=True)
+
+    def collect(results):
+        for done, (job, (new, control)) in enumerate(zip(jobs, results), 1):
+            if "data_seeds" in cfg:
+                for r in new:
+                    r.seed = 100 * job[4] + job[5]
+            records.extend(new)
+            if control is not None:
+                controls.append(control)
+            if progress and done % 10 == 0:
+                print(f"done {done} of {len(jobs)} cells", flush=True)
+
+    if workers > 1:
+        with ProcessPoolExecutor(max_workers=workers) as pool:
+            collect(pool.map(_job, jobs))  # results come back in job order
+    else:
+        collect(map(_job, jobs))
     stub = any(r.source == "stub" for r in records)
-    rows = summarise(records, cfg["rules"])
+    units = average_loop_seeds(records) if "data_seeds" in cfg else records
+    rows = summarise(units, cfg["rules"])
     out_dir = out_dir or cfg["output_dir"]
     os.makedirs(out_dir, exist_ok=True)
     prefix = os.path.join(out_dir, ("stub_" if stub else "") + cfg["name"])
@@ -253,13 +324,15 @@ def run(config_path: str, out_dir: str | None = None, progress: bool = False):
     return rows, controls, paths
 
 
-def report(rows: list[dict], controls: list[float], cfg_rules: list[str]) -> str:
+def report(rows: list[dict], controls: list[float], cfg_rules: list[str],
+           metric: str = NDCG) -> str:
     lines = []
+    label = "NDCG@5" if metric == NDCG else metric
     for comparison, rule in [("own_loop", r) for r in cfg_rules] + [("same_log", cfg_rules[0])]:
         title = f"{comparison}, {rule} rule" if comparison == "own_loop" else comparison
-        lines.append(f"\n== {title}: NDCG@5 (difference from naive, 95% interval, seeds won)")
+        lines.append(f"\n== {title}: {label} (difference from naive, 95% interval, seeds won)")
         for r in rows:
-            if (r["comparison"], r["rule"], r["metric"]) == (comparison, rule, NDCG):
+            if (r["comparison"], r["rule"], r["metric"]) == (comparison, rule, metric):
                 diff = ("" if r["verdict"] == "baseline" else
                         f"{r['diff']:+.4f} [{r['low']:+.4f}, {r['high']:+.4f}] "
                         f"{r['wins']:2d}/{r['seeds']}  {r['verdict']}")
@@ -275,11 +348,14 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="RQ2 comparison from a config.")
     ap.add_argument("--config", required=True)
     ap.add_argument("--out-dir")
+    ap.add_argument("--workers", type=int, default=1)
     args = ap.parse_args()
     with open(args.config) as f:
         cfg = yaml.safe_load(f)
-    rows, controls, paths = run(args.config, args.out_dir, progress=True)
+    rows, controls, paths = run(args.config, args.out_dir, progress=True, workers=args.workers)
     print(report(rows, controls, cfg["rules"]))
+    if cfg.get("clickable_measure"):
+        print(report(rows, [], cfg["rules"], CLICKABLE))
     if not cfg.get("far_lite"):
         print("FAR-lite: not available (far_lite is null)")
     print("\n".join(paths))
