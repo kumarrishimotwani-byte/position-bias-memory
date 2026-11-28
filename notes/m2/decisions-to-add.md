@@ -21,7 +21,7 @@
 - By: Member 2 and agent (step 9)
 - Status: Proposed
 - Context: In the loop a memory's score changes both because of clicks and because being
-  shown adds evidence to the denominator of the re-ranking rule (D-053). Without a control,
+  shown adds evidence to the denominator of the re-ranking rule (D-026, Member 3's). Without a control,
   any change in prediction error would be credited to the clicks.
 - Decision: Every RQ1 run is repeated with a grader that erases all clicks; the difference
   is what the clicks themselves contribute and is reported beside the headline numbers. On

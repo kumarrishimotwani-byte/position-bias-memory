@@ -1,4 +1,4 @@
-# World model choice (D-029), validation queries only
+# World model choice (D-056), validation queries only
 
 | model | data seed | useful: same regime | useful: other regime | gap |
 |---|---|---|---|---|

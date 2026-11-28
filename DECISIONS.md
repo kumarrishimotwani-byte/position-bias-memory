@@ -447,7 +447,7 @@ table. Fix any mismatch before this entry is Accepted.
 - By: Member 2 and agent (step 8)
 - Status: Rejected
 - Context: With only the latent next-state objective, memories from the query's own regime
-  were barely more useful than memories from other regimes (D-028).
+  were barely more useful than memories from other regimes (D-055).
 - Decision: A linear head on the latent predicting the state's hazard flag was tried, under
   a rule fixed before the run (worldmodel/model_choice.py) and judged on the far_train
   split only: adopt only if the same-minus-other regime gap is positive for every data seed
@@ -619,3 +619,18 @@ table. Fix any mismatch before this entry is Accepted.
     had brought back.
 - Alternatives: waiting for Member 2; changing experiments/components.yaml.
 - Impact: experiments/rq2/, retrieval/integration_report.py. No contract change.
+
+### D-028: Oracle table not published yet
+- By: Member 2 and agent (step 8)
+- Status: Proposed, supersedes D-055
+- Context: D-055 held the real table back because the world model did not clearly prefer
+  memories from the query's own regime. The attempted fix was rejected (D-056), and RQ1,
+  RQ2 and RQ4 all need a real table to measure against.
+- Decision: Publish `experiments/rq1/results/oracle_utility.npz` and the sanity and utility
+  reports as real results. The error table (no memory 4.57, random 5 4.16, oracle top 5
+  3.50, oracle bottom 5 5.48) may be quoted. The regime split (useful share 0.364 same
+  against 0.340 other among older phases; mean gap over three data seeds +0.005, negative
+  for one) may NOT be quoted as evidence that memories are regime-specific, and any paper
+  or poster text using the table must carry that limitation.
+- Impact: notes/m2/step-08.md, paper/member2-rq1.tex, poster/member2-panel.md,
+  experiments/rq1/results/. No contract change.

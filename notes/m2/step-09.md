@@ -11,7 +11,7 @@ highly. If that pushes genuinely useful memories out of the top k, the agent's w
 should get worse over time. That is RQ1.
 
 **What I built.** `worldmodel/rq1_loop.py` compares four rankings on the same held-out
-queries, with the loop, the exposure model and the re-ranking rule all Member 3's (D-053):
+queries, with the loop, the exposure model and the re-ranking rule all Member 3's (D-026):
 
 - `cosine`: the loop with the prior only, so the ranking never moves
 - `naive`: the same loop, re-ranked each round by the naive click-through learner
