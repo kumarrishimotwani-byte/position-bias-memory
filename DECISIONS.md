@@ -220,3 +220,32 @@ table. Fix any mismatch before this entry is Accepted.
   clicks rare.
 - Impact: retrieval/exposure.py. Clicks differ from stubs/synthetic_feedback.
 - Commit:
+
+### D-026: Feedback loop and re-ranking rule
+- Date: 2026-11-28
+- By: Member 3 and agent (step 5)
+- Status: Proposed
+- Context: the loop must turn estimates into the next ranking, and how it
+  treats memories without feedback strongly affects RQ1 and RQ2.
+- Decision:
+  - Score = (clicks + n0 * prior) / (evidence + n0), n0 = 2, fixed before any
+    learner was run. prior = the retriever's score min-max rescaled per query.
+    evidence = the estimate's `evidence` array if present, else its counts.
+  - Every query is ranked each round; estimates update at the end of the round.
+  - With probability swap_prob (0.1) a session swaps two ranks of the top k.
+  - Random numbers depend on (seed, round, query), so runs with different
+    learners share them.
+  - An optional grade(log) hook changes the newest round's clicks before the
+    learner sees them; it may change nothing else.
+  - run_loop needs the memory set, oracle and retriever, which the call shape
+    in evaluation/runner.py (oracle only) cannot provide. Member 4 to adapt.
+  - The log is labelled stub if the memory set, oracle, retriever or any
+    estimate is a stub.
+  - experiments/components.yaml keeps the stub feedback and panel for now.
+- Alternatives: unseen memories scored 0 (stronger lock-in, partly by
+  construction); exploring memories below the top k.
+- Limitation: swaps stay within the top k, so a memory below it is shown only
+  if the scores move it up.
+- Impact: retrieval/loop.py, panel.py, loop_report.py;
+  experiments/rq2/loop.yaml; Members 1, 2 and 4. No contract change.
+- Commit:
