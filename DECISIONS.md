@@ -221,3 +221,37 @@ table. Fix any mismatch before this entry is Accepted.
 - Impact: evaluation/metrics.py, reference_learners.py, runner.py,
   rq3_adapter.py, verifier.py, panel.py, rq4.py; D-014, D-016, D-018, D-019.
 - Commit:
+
+### D-021: State tokenizer, BPE within a time step
+- Date: 2026-11-28
+- By: Member 3 and agent (step 1)
+- Status: Proposed
+- Context: BM25 needs discrete terms. A Memory is a window of steps, but a
+  Query is a single step (D-006, treated as final), so tokens that span
+  several steps could never appear in a query.
+- Decision:
+  - Each state or action number becomes a symbol. A column with at most
+    max_categories distinct values in the memories is categorical; any other
+    column is cut into quantile bins. Bins and merges are fitted on memories
+    only.
+  - One time step is a "word": state symbols, then action symbols. BPE merges
+    adjacent symbols within a word only; ties go to the pair that sorts first.
+  - Index and query terms are the base symbols plus every merged piece created
+    while applying the merges, so partial matches count.
+  - Query.target_next_state is never read.
+  - Zipf and Heaps are fitted by least squares on log-log axes over the final
+    BPE tokens (not the expanded index terms); Heaps at log-spaced n, reading
+    memories in stored order. No end-of-word symbol, since words are never
+    joined back into text.
+- Alternatives: BPE across time steps (a one-step query cannot match them);
+  rebuilding the query history from its episode (may be missing and can leak
+  the answer); tokenising the embedding (merges over vector dimensions mean
+  little and BM25 would largely repeat cosine search).
+- Observed (stub data only): both fits depend strongly on num_merges. From 0
+  merges to no limit, the Zipf exponent moves from 0.07 to about 0.73 and the
+  Heaps beta from 0.24 to 0.81. The vocabulary is capped by base symbols plus
+  merges, so it flattens at the default of 100 merges. Neither law should be
+  claimed from these fits. See notes/m3/step-01.md.
+- Impact: retrieval/tokenizer.py, laws.py, tokenizer_report.py;
+  experiments/rq2/tokenizer.yaml; Member 3 step 2. No contract change.
+- Commit:

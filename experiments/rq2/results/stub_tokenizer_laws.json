@@ -1,0 +1,21 @@
+{
+  "source": "stub",
+  "memories": 200,
+  "merges_learned": 100,
+  "tokens": 3325,
+  "token_vocabulary": 100,
+  "index_term_vocabulary": 124,
+  "query_terms_found_in_memories": 1.0,
+  "zipf": {
+    "s": 0.722477503547658,
+    "C": 352.46420511513503,
+    "r2": 0.9146757364801368
+  },
+  "heaps": {
+    "beta": 0.530698384889352,
+    "K": 3.0077561340999175,
+    "r2": 0.8825908103459976
+  },
+  "config": "tokenizer.yaml",
+  "seed": 0
+}
