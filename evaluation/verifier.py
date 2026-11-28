@@ -8,7 +8,9 @@ self-grader produced them.
 Here: take any utility estimate (e.g. naive CTR on a lenient log). For each
 query, send the `n_verify` highest-scored memories (the ones most likely to
 be inflated) to a verifier. A memory that fails is demoted:
-    new value = demotion * old value          (demotion = 0 removes the credit)
+    new value = v - (1 - demotion) * |v|
+which is demotion * v for v >= 0 (demotion = 0 removes the credit) and moves
+a negative v further down, so failing a check can never improve a rank.
 
 The verifier is any function verify(query_id, memory_id) -> bool:
   - stub / experiments: `oracle_verifier` = noisy check of the oracle utility
@@ -53,6 +55,8 @@ def lucid_verify(estimate: EstimatedUtility, verify: Verifier, n_verify: int = 5
             if np.isnan(values[qi, mj]):
                 continue  # no credit to verify
             if not verify(int(q), int(m)):
-                values[qi, mj] *= demotion
+                v = values[qi, mj]
+                values[qi, mj] = v - (1.0 - demotion) * abs(v)  # = v*demotion if v >= 0;
+                #                                     never raises a negative score
     return EstimatedUtility("lucid", estimate.query_ids, estimate.memory_ids, values,
                             estimate.counts.copy(), estimate.round, source=estimate.source)
