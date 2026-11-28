@@ -1,0 +1,37 @@
+% Member 3: retrieval, exposure and PBM correction. Needs amsmath and graphicx.
+% Draft: matches retrieval/ at D-033. See MEMBER3.md for open team decisions.
+\subsection{Retrieval, exposure and PBM correction}
+\label{sec:retrieval}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{member3-retrieval}
+  \caption{(a) The retrieval and feedback loop. (b) A worked example with hand-chosen numbers, not experimental data: memory B is more useful than A but is examined half as often, so click-through rate ranks it lower; dividing by the examination probability restores the order.}
+  \label{fig:retrieval}
+\end{figure*}
+
+\paragraph{State tokens.} Each state or action feature becomes a symbol: features with at most 16 distinct values are treated as categories, and others are cut into four quantile bins. Treating a time step as a word, we learn up to 100 byte-pair merges~\cite{sennrich2016neural} \emph{within} steps. A query is a single step, so merges across steps could never match it. A step is indexed under its base symbols and every merged piece, which allows partial matches.
+
+\paragraph{Retrievers.} All retrievers rank the memories (the documents) for the current step (the query). BM25~\cite{robertson2009probabilistic} runs over an inverted index of these terms with $k_1{=}1.2$, $b{=}0.75$ and $\mathrm{IDF}(t)=\ln\bigl(1+\frac{N-\mathrm{df}_t+0.5}{\mathrm{df}_t+0.5}\bigr)$, which stays non-negative even for terms that occur in most memories. We also use cosine similarity of the memory and query embeddings, and a hybrid that averages the two scores after rescaling each to $[0,1]$ per query.
+
+\paragraph{Exposure.} A memory is credited (``clicked'') only if it is examined and attractive. In the position-based model (PBM)~\cite{richardson2007predicting,craswell2008position} rank $r$ is examined with probability $\gamma_r=r^{-\eta}$. In the cascade model~\cite{craswell2008position} ranks are read in order until the first click. An examined memory $m$ is clicked with probability
+\begin{equation}
+  \alpha(q,m)=\frac{\max(u(q,m),0)}{\max_{m'}u(q,m')}
+  \quad\text{if } \max_{m'}u(q,m')>\tau,
+\end{equation}
+and $0$ otherwise, where $u$ is the oracle utility and $\tau$ a usefulness threshold. Learners observe clicks, never $\alpha$, $\gamma$ or which ranks were examined.
+
+\paragraph{Feedback loop.} Each round ranks every query, shows the top $k$, logs the clicks and re-estimates $\hat\alpha$. Let $p$ be the retriever score rescaled to $[0,1]$ and $n$ the evidence behind $\hat\alpha$. Memories are ranked by
+\begin{equation}
+  s=(1-\lambda)\,\frac{\hat\alpha\,n+n_0\,p}{n+n_0}+\lambda\,(p+w\,\hat\alpha),
+\end{equation}
+with $\hat\alpha=n=0$ for a memory never shown, $\lambda{=}0.5$, $n_0{=}2$ and $w{=}1$. The first term lets an unclicked memory fall and the second rewards credited ones. With probability $0.1$ one random rank is given to a random memory from below the top $k$, so that every memory can receive feedback; independently, with probability $0.1$, two ranks are then swapped.
+
+\paragraph{Naive and corrected estimates.} Over the impressions $i$ of memory $m$ for query $q$, with click $c_i$ at rank $r_i$, the naive estimate is the click-through rate $\hat\alpha=\sum_i c_i/\sum_i 1$, with $n=\sum_i 1$. It counts an unexamined memory as an unhelpful one. The PBM correction divides by the expected number of examinations,
+\begin{equation}
+  \hat\alpha=\frac{\sum_i c_i}{\sum_i \hat\gamma_{r_i}},
+  \qquad n=\sum_i \hat\gamma_{r_i},
+\end{equation}
+a ratio form of inverse-propensity weighting~\cite{joachims2017unbiased}; for a memory that stays at one rank it is $\mathrm{CTR}/\hat\gamma$, for example $0.40/0.80=0.50$ (Figure~\ref{fig:retrieval}b shows a second case).
+
+\paragraph{Estimating examination.} The random swaps move memories without changing their usefulness~\cite{joachims2017unbiased}. We model a click on a memory shown at rank $r$ that was ranked $o$ before swapping as $P(c{=}1)=\gamma_r\,a_o$, where $a_o$ is the average attractiveness at original rank $o$, and fit $\gamma$ and $a$ by alternating maximum-likelihood updates under a Poisson approximation, fixing $\gamma_1=1$. Until 20 swapped sessions have been logged we set $\hat\gamma=1$; afterwards $\hat\gamma$ is clipped to $[0.05,1]$. The correction cannot recover a memory that is never shown~\cite{ovaisi2020selection}, which is why the loop explores, and its examination model is misspecified when users follow the cascade model.

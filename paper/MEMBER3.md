@@ -1,0 +1,31 @@
+# Member 3 paper section
+
+Inside the team's Methods section:
+
+```tex
+\input{member3-retrieval}
+```
+
+- Packages: `amsmath`, `graphicx`.
+- Figure: `member3-retrieval.pdf`, drawn by `python -m retrieval.method_figure`.
+  It is a two-column `figure*`.
+- Cite keys from `member1.bib` (Member 1's file): `craswell2008position`,
+  `joachims2017unbiased`, `ovaisi2020selection`.
+- Cite keys from `member3.bib`: `sennrich2016neural`,
+  `robertson2009probabilistic`, `richardson2007predicting`. Add `member3` to the
+  bibliography list. These three entries were written from memory: check them
+  against the publishers' pages before submission.
+
+## Before submission
+
+| Item | Status |
+|---|---|
+| Ranking rule (D-032): mixed score, 10% exploration | Not yet agreed by Members 2 and 4 |
+| Usefulness threshold τ (D-033) | 0.02 in `learners_mixed.yaml`; code default 0; Member 2 not yet agreed |
+| Symbol `u(q,m)` | Matches the Member 2 and Member 4 sections |
+| Naive / PBM / γ estimator descriptions | Match `retrieval/learners.py` |
+| Results | None quoted: only stub runs exist. RQ2 adds its paragraph and figure at step 10 |
+| PageRank retriever (step 3) | Left out for space; no research question uses it |
+
+The section also overlaps Member 4's, which states the PBM estimate in one line.
+Keep the definition here and let theirs refer to Section `sec:retrieval`.
