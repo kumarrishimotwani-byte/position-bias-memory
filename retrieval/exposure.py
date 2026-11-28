@@ -8,7 +8,7 @@ Examination hypothesis:  click = examined AND attractive.
            E(1) = 1,  E(i+1) = E(i) * (1 - C(i))
 
 alpha, the probability that an EXAMINED memory is clicked, comes from the
-oracle:  alpha = max(0, utility) / (largest utility in the table).
+oracle:  alpha = max(0, utility) / (largest utility for that query)   (D-033)
 A memory that does not lower the prediction error is never clicked.
 
 This is the simulated environment. Learners must not read alpha or gamma.
@@ -20,21 +20,36 @@ import numpy as np
 from contracts import OracleUtility
 
 EXPOSURE_MODELS = ("pbm", "cascade")
+ALPHA_SCALES = ("query", "table")
 
 
-def attractiveness(oracle: OracleUtility) -> np.ndarray:
-    """alpha for every (query, memory), on the oracle's grid, in [0, 1]."""
+def attractiveness(oracle: OracleUtility, scale: str = "query",
+                   min_best: float = 0.0) -> np.ndarray:
+    """alpha for every (query, memory), on the oracle's grid, in [0, 1].
+
+    scale "query": divide by the largest utility of the same query, so every
+    query with a useful memory can be clicked. A query whose best utility is not
+    above min_best gets alpha = 0 everywhere. If that holds for every query, as
+    can happen on a small slice of data, all of alpha is 0: memories are still
+    examined and nothing is clicked (D-034).
+    scale "table": divide by the largest utility of the whole table (the first
+    formula, D-025). One very large value then makes all other clicks rare.
+    """
+    if scale not in ALPHA_SCALES:
+        raise ValueError(f"scale must be one of {ALPHA_SCALES}")
+    if not 0 <= min_best < np.inf:
+        raise ValueError("min_best must be finite and non-negative")
     utility = np.asarray(oracle.utility, dtype=float)
-    largest = utility.max()
-    if not largest > 0:
-        raise ValueError("no memory has positive utility, so nothing could ever be clicked")
-    return np.clip(utility, 0, None) / largest
+    best = (utility.max(axis=1, keepdims=True) if scale == "query"
+            else np.full((len(utility), 1), utility.max()))
+    return np.divide(np.clip(utility, 0, None), best, out=np.zeros_like(utility),
+                     where=best > min_best)
 
 
 def pbm_gamma(k: int, eta: float = 1.0) -> np.ndarray:
     """Examination probability of ranks 1..k. eta = 0 means no position bias."""
-    if eta < 0:
-        raise ValueError("eta must be non-negative")
+    if not 0 <= eta < np.inf:
+        raise ValueError("eta must be finite and non-negative")
     return 1.0 / np.arange(1, k + 1, dtype=float) ** eta
 
 
