@@ -1,0 +1,13 @@
+# Member 2's real components, without touching experiments/components.yaml
+# (main keeps running on stubs). Same roles as the shared file.
+episodes: stubs.toy_episodes:make_toy_episodes
+task_scorer: stubs.scorer_random:score
+memories: worldmodel.memory:make_memories
+oracle: worldmodel.oracle:make_oracle
+prediction_error: worldmodel.error:prediction_error
+retriever: stubs.retriever_random:RandomRetriever   # FAR-lite: worldmodel.far_lite:FarLiteRetriever
+feedback: stubs.synthetic_feedback:make_synthetic_feedback
+metrics: stubs.metrics:compute_metrics
+panel_prediction: worldmodel.panel:render
+panel_ranking: stubs.panel_ranking:render
+panel_metrics: stubs.panel_metrics:render
