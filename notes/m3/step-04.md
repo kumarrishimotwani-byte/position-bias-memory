@@ -1,0 +1,23 @@
+# Step 4 · Exposure model
+
+**What we are doing.** Simulate which ranks the agent looks at, and which memories it then credits.
+
+**Why.** This is where position bias is created. The course idea is the examination hypothesis (a click needs examination and attractiveness), with two models: PBM, where rank i is examined with probability γ_i = 1/i^η, and Cascade, where the agent reads from the top and stops at the first click, E(i+1) = E(i)(1 − C(i)).
+
+Example with attractiveness 0.2, 0.8, 0.5 and η = 1:
+
+| Rank | α | PBM examined | PBM click | Cascade examined | Cascade click |
+|---|---|---|---|---|---|
+| 1 | 0.2 | 1.00 | 0.20 | 1.00 | 0.20 |
+| 2 | 0.8 | 0.50 | 0.40 | 0.80 | 0.64 |
+| 3 | 0.5 | 0.33 | 0.17 | 0.16 | 0.08 |
+
+**What I built.** `retrieval/exposure.py`: `attractiveness` (oracle utility to α), `pbm_gamma`, `examination_probability` (exact values) and `simulate_session` (random draws). Tests in `retrieval/test_exposure.py`.
+
+**How to check it.** `python -m pytest -q retrieval/test_exposure.py` reproduces the table and checks that 40,000 simulated sessions agree with the exact probabilities.
+
+**Decisions.** D-025: α = max(0, utility) / largest utility, so unhelpful memories are never clicked. Alternatives were the stub's min-max rescaling and rescaling per query.
+
+**Limitations.** Each memory's attractiveness is independent of what else is shown, although the world model reads the top k together. One very large real utility would make other clicks rare; check this on Member 2's oracle table.
+
+**What the next person needs.** α and γ belong to the simulated environment. Learners must not read them.
