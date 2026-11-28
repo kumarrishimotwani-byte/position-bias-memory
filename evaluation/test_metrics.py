@@ -90,3 +90,22 @@ def test_loop_metrics_and_bundle():
     assert rec.source == "stub"
     assert rec.values["ndcg@k"] == pytest.approx(1.0)
     assert set(rec.values) >= {"gini_retrieval", "share_examined", "zipf_exponent"}
+
+
+def test_checkpoint_metrics_ignore_later_rounds():
+    """PR #6 review: a round-0 estimate must not be scored on the full log."""
+    from contracts import FeedbackLog
+    ids = np.array([0, 1])
+    o = OracleUtility(np.array([0]), ids, np.array([[1.0, 0.5]], np.float32), source="stub")
+    # round 0 examines memory 0, round 1 examines memory 1
+    log = FeedbackLog(np.array([0, 1]), np.array([0, 0]), np.array([1, 1]), np.array([0, 1]),
+                      np.array([True, True]), np.array([0, 0], np.int8),
+                      np.array([False, False]), source="stub")
+    est = EstimatedUtility("x", o.query_ids, ids, np.array([[1.0, np.nan]]),
+                           np.ones((1, 2), int), round=0, source="stub")
+    rec = compute_metrics(est, o, k=1, log=log)
+    assert rec.values["share_examined"] == pytest.approx(0.5)
+    assert rec.values["gini_retrieval"] == pytest.approx(0.5)
+    est_all = EstimatedUtility("x", o.query_ids, ids, np.array([[1.0, 0.5]]),
+                               np.ones((1, 2), int), round=-1, source="stub")
+    assert compute_metrics(est_all, o, k=1, log=log).values["share_examined"] == pytest.approx(1.0)

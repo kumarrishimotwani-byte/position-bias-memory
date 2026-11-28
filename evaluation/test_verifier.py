@@ -42,3 +42,14 @@ def test_verifier_recovers_ranking_under_lenient_grading():
     naive = naive_learner(noisy, o.query_ids, o.memory_ids)
     lucid = lucid_verify(naive, oracle_verifier(o, noise=0.05, seed=7), n_verify=10)
     assert mean_ndcg(lucid, o, 5) > mean_ndcg(naive, o, 5)  # strict: it must catch something
+
+
+def test_failed_check_never_raises_a_negative_score():
+    """PR #7 review: with signed scores, demotion must not move a failed memory up."""
+    est = EstimatedUtility("oracle", np.array([0]), np.array([1, 2]),
+                           np.array([[-0.5, -1.0]]), np.ones((1, 2), int), source="stub")
+    out = lucid_verify(est, verify=lambda q, m: m == 1, n_verify=2, demotion=0.0)
+    assert out.values[0, 1] <= -1.0                 # failed memory did not rise
+    assert out.ranking_for(0).tolist() == [1, 2]     # passing -0.5 stays above failed -1
+    half = lucid_verify(est, verify=lambda q, m: False, n_verify=2, demotion=0.5)
+    assert half.values[0].tolist() == [-0.75, -1.5]

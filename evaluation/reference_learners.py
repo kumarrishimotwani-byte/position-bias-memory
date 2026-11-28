@@ -9,6 +9,8 @@ Member 3's code lands. Swap them out through the runner config once it does.
          which reduces to CTR / gamma when a memory always sits at one rank
          (the lecture example 0.40 / 0.80 = 0.50).
 Both read only clicks and ranks, never the hidden `examined` column.
+Their estimates are ALWAYS labelled source="stub", even on a real log,
+because the learner itself is a stand-in.
 """
 from __future__ import annotations
 
@@ -26,7 +28,7 @@ def naive_learner(log: FeedbackLog, query_ids, memory_ids, upto_round=None) -> E
         values = np.where(shown > 0, clicks / shown, np.nan)
     return EstimatedUtility("naive", np.asarray(query_ids), np.asarray(memory_ids), values,
                             shown.astype(np.int64), -1 if upto_round is None else int(upto_round),
-                            source=log.source)
+                            source="stub")  # stand-in: always labelled stub (PR #6 review)
 
 
 def pbm_learner(log: FeedbackLog, query_ids, memory_ids, gamma: np.ndarray,
@@ -45,5 +47,5 @@ def pbm_learner(log: FeedbackLog, query_ids, memory_ids, gamma: np.ndarray,
         values = np.where(expected_exams > 0, clicks / expected_exams, np.nan)
     return EstimatedUtility("pbm", np.asarray(query_ids), np.asarray(memory_ids), values,
                             shown.astype(np.int64), -1 if upto_round is None else int(upto_round),
-                            source=log.source)
+                            source="stub")  # stand-in: always labelled stub (PR #6 review)
 
