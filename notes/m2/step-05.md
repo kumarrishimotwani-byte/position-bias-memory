@@ -10,6 +10,6 @@
 
 **Result (real simulator episodes, seed 7).** It does NOT show that. Among older phases, 0.323 of memories are useful whether the phase has the same regime as the query or a different one.
 
-**Decisions.** "Useful" means u > 0.02 (D-025).
+**Decisions.** "Useful" means u > 0.02 (D-052).
 
 **What the next person needs.** Treat this as an open problem, not as evidence against the idea: the predictor itself is weak (step 8).
