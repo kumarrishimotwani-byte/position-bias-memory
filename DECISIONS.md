@@ -652,5 +652,11 @@ table. Fix any mismatch before this entry is Accepted.
 - Alternatives: more data seeds (the honest fix, but each costs a full retraining run);
   loading the published table instead of rebuilding it (does not help, since the predictor
   that scores a ranking is retrained too).
+- Outcome (2026-11-28, after the rerun under D-033): with attractiveness scaled per query
+  the click rate is 0.1629 and the loop's effect on prediction error is -0.0720, -0.0047 and
+  +0.1165 per data seed, mean +0.0133 against a spread of 0.0955. NDCG@5 rises from 0.497 to
+  0.630 in all nine runs, and erasing the clicks raises error by 0.0467, so the clicks help
+  and the churn hurts. The withdrawal stands: the error difference is inside the spread, and
+  the earlier low-click run gave the opposite sign on another machine.
 - Impact: worldmodel/rq1_report.py, rq1_loop.py, notes/m2/step-09.md, paper/member2-rq1.tex.
   No contract change.

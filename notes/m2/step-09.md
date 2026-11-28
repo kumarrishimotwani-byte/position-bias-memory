@@ -1,7 +1,8 @@
 # Step 9: RQ1, does the loop hurt?
 
-**Status: run, but the result does not reproduce across machines, so no direction is
-claimed. Reviews of PR #24 (Members 3 and 1) are addressed here.**
+**Status: run under Member 3's per-query attractiveness mapping (D-033). No direction is
+claimed: the effect on prediction error is smaller than the spread across world models, and
+it had the opposite sign on Member 3's machine under the earlier mapping.**
 
 **What we are doing.** Running Member 3's feedback loop (D-026) on the real memories for 50
 rounds and asking whether the world model's prediction error ends up worse than under a
@@ -12,7 +13,7 @@ highly. If that pushes useful memories out of the top k, the world model should 
 
 **The protocol, as the code actually runs it.** The memory set is fixed: every memory is
 available from round 0, and the same held-out query cohort is ranked every round. Memories
-do **not** accumulate over phases; that was the old mock loop (D-054) and the earlier
+do **not** accumulate over phases; that was the old mock loop (D-054), and an earlier
 write-up wrongly described it, which Member 3 caught.
 
 **What I built.** `worldmodel/rq1_loop.py` compares four rankings:
@@ -23,56 +24,63 @@ write-up wrongly described it, which Member 3 caught.
 - `oracle`: a **reference** ranking by measured single-memory utility. Not an optimum:
   utilities are measured one memory at a time and need not compose for a set of five.
 
-`worldmodel/rq1_report.py` rebuilds the tables from the saved CSV and aggregates by data
-seed (D-059). The loop's settings are pinned explicitly so that Member 3's #21 defaults
-cannot change the experiment silently.
+`worldmodel/rq1_report.py` rebuilds the tables from the saved CSV, aggregating by data seed
+(D-059). `loop_settings` in the config pins `rule=blend`, `explore_prob=0.0`,
+`alpha_scale=query`, `min_best=0.02`, so Member 3's #21 defaults cannot change the
+experiment silently.
 
-**How to check it.** `python -m worldmodel.rq1_loop experiments/rq1/worldmodel_chosen.yaml`,
-or `bash worldmodel/run_step9.sh` for steps 8 and 9 together. To re-report without rerunning:
-`python -m worldmodel.rq1_report --metrics experiments/rq1/results/stub_rq1_loop_metrics.csv`.
+**How to check it.** `bash worldmodel/run_step9.sh`, or just the loop with
+`python -m worldmodel.rq1_loop experiments/rq1/worldmodel_chosen.yaml`. To re-report without
+rerunning: `python -m worldmodel.rq1_report --metrics
+experiments/rq1/results/stub_rq1_loop_metrics.csv`.
 
-**Result, and why it is not a finding.** Three data seeds each have their own world model;
-the three loop seeds inside one share it, so the data seed is the unit of evidence and
-"7 of 9 runs" overstated the support.
+**Result (Member 2's laptop, 50 rounds, k = 5, PBM with eta = 1, n0 = 2, three data seeds
+times three loop seeds).** Click rate 0.1629 per impression, against 0.0108 under the old
+table-wide mapping.
 
 | ranking | latent error | NDCG@5 |
 |---|---|---|
 | cosine (fixed) | 3.5545 | 0.497 |
-| naive (the loop) | 3.5971 | 0.514 |
+| naive (the loop) | 3.5678 | 0.630 |
 | no clicks (control) | 3.6145 | 0.514 |
 | reference (utility) | 3.1724 | 1.000 |
 
-Naive minus cosine, per data seed: -0.0385, +0.0106, +0.1556. Mean +0.0425 with a spread of
-0.1009 across the three, so the spread is larger than the mean. On Member 3's machine the
-same config and seeds give +0.016, +0.018, -0.074, mean -0.0132. In both runs one data seed
-carries the mean and the sign of that mean differs between machines.
+Naive minus cosine error, averaged over the loop seeds of each data seed: -0.0720, -0.0047,
++0.1165. Mean +0.0133 with a spread of 0.0955 across the three, so the spread is seven times
+the mean and one data seed carries it. Higher error with the loop in 1 of 3 data seeds.
 
-**Why it differs between machines.** The published table is byte-identical everywhere (its
-SHA-256 is in `MANIFEST.sha256`), but `rq1_loop` retrains the predictor, and that is not
-bitwise reproducible across platforms and BLAS libraries. Member 3 rebuilt the table from
-the same episodes and seed and got a mean per-query rank correlation of 0.49 against mine,
-with 57.6% against 51.8% of queries having no useful memory. Loading the saved table would
-not fix this on its own, because the error that scores a ranking comes from the retrained
-model.
+**What the loop does do.** Ranking quality improves clearly: NDCG at 5 goes from 0.497 to
+0.630, a gain of 0.133 that holds in every one of the nine runs. And the clicks are the
+reason: with them erased the error is 3.6145, so the clicks lower error by 0.0467 while the
+re-ranking rule's churn raises it. That reverses what the earlier low-click run suggested,
+and the earlier claim that "the clicks are not the cause" stays withdrawn.
 
-**What does hold on both machines.** NDCG improves slightly under the loop, and exposure
-does not concentrate (every memory shown, Gini 0.080). There is no rich-get-richer collapse
-in this setting.
+**What it does not do.** The better ranking does not turn into a better prediction: the error
+difference is within the spread across world models. And there is no rich-get-richer
+concentration. Every memory is shown by the last round and the Gini of retrieval counts is
+0.128, up from 0.080 but still low.
 
-**Clicks are scarce, and that bounds everything.** The utility table is heavy-tailed, so
-under the attractiveness mapping only about 5% of queries have a memory likely to be
-clicked and the click rate is 0.0108 per impression. Member 3's per-query mapping (their
-D-033, PR #21) raises it to about 0.18, and under it their machine finds the loop slightly
-*helpful*. No conclusion about the role of clicks should be drawn from this setting, and the
-earlier claim that "the clicks are not the cause" is withdrawn.
+**Why the earlier numbers differed.** Under the table-wide mapping (the old D-025 formula)
+one huge utility shrank every other click probability, so the loop was fed almost nothing.
+The same configuration also gave a different sign on Member 3's machine (-0.0132 against
++0.0425): the published table is byte-identical everywhere, but `rq1_loop` retrains the
+predictor, and that is not bitwise reproducible across platforms. Member 3's rebuild of the
+table from the same episodes had a mean per-query rank correlation of 0.49 with the
+published one, and 57.6% against 51.8% of queries with no useful memory.
 
 **What the control can and cannot do.** Erasing clicks separates the clicks from the
 re-ranking rule's churn. It holds the examination decay fixed, so it cannot isolate position
 bias; that needs a paired run with uniform examination (Member 1's point).
 
+**Honest answer to RQ1.** With realistic click volume the loop makes the ranking markedly
+better and leaves the world model's error unchanged within noise. We find no evidence that
+the loop degrades the world model in this setting, and no evidence of exposure collapse.
+Whether that survives a world model that actually distinguishes regimes is open.
+
 **Decisions.** D-054 (protocol), D-057 (control), D-058 (publishing the table), D-059
 (reporting unit and the withdrawn claim).
 
-**What is needed before this is a result.** Member 3's #21 mapping and #19 learner merged,
-then one rerun on at least two machines with the per-seed table reported. Until then the
-records stay labelled `stub`.
+**What the next person needs.** Member 3's #19 learner gives identical numbers to the
+stand-in, so swapping it in is one import; the records stay labelled `stub` until a rerun
+reproduces on two machines. The obvious next run is `eta = 0`, which removes position bias
+altogether and should leave no difference at all.
