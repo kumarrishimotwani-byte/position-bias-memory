@@ -556,6 +556,11 @@ table. Fix any mismatch before this entry is Accepted.
     had brought back.
 - Alternatives: waiting for Member 2; changing experiments/components.yaml.
 - Impact: experiments/rq2/, retrieval/integration_report.py. No contract change.
+- Commit:
+
+> **Member 2's decisions are D-050 to D-059.** They were renumbered from D-023 to
+> D-031 on 2026-11-28 to clear a clash with Members 3 and 4, so commit messages and
+> some step notes written before that date cite the old numbers.
 
 ### D-052: Oracle utility
 - Date: 2026-11-28
@@ -569,29 +574,16 @@ table. Fix any mismatch before this entry is Accepted.
 
 ### D-058: Publish the oracle table, with its limitation stated
 - Date: 2026-11-28
-- By: Member 3 and agent (step 7)
-- Status: Proposed
-- Context: the correction needs examination probabilities that a real system
-  would have to estimate.
-- Decision:
-  - alpha = clicks / sum of gamma_hat(rank) over impressions (ratio form), not
-    clipped; `evidence` = that sum.
-  - gamma_hat comes from the log so far: P(click) = gamma[rank shown] *
-    a[original rank], fitted to all impressions by alternating updates, with
-    gamma[1] = 1. Original ranks are recovered from the swapped pairs.
-  - gamma_hat = 1 until 20 swapped sessions exist; a rank not connected to
-    rank 1 by swaps keeps 1; values are clipped to [0.05, 1].
-  - Settings were fixed before any run.
-- Alternatives: inverse propensity scoring, mean of click / gamma_hat; a
-  separate calibration run for gamma; ratios against rank 1 only.
-- Observed (stub data, 5 seeds, 50 rounds): PBM beats naive on estimate error
-  (0.22 against 0.45 on PBM logs) and on the true attractiveness of the top k
-  (0.58 against 0.44). Both learner loops show LESS attractive memories than
-  the fixed ranking (0.65), and keep fewer of the top k between rounds (naive
-  0.33, PBM 0.63), as Member 4 reported in the review of PR #13. This comes
-  from the D-026 score, not from these estimators alone, and needs a team
-  decision before RQ1 or RQ2. On Cascade logs gamma_hat falls to the floor at
-  low ranks.
-- Impact: retrieval/learners.py, learner_report.py;
-  experiments/rq2/learners.yaml. No contract change.
-- Commit:
+- By: Member 2 and agent (step 8)
+- Status: Proposed, supersedes D-055
+- Context: D-055 held the real table back because the world model did not clearly prefer
+  memories from the query's own regime. The attempted fix was rejected (D-056), and RQ1,
+  RQ2 and RQ4 all need a real table to measure against.
+- Decision: Publish `experiments/rq1/results/oracle_utility.npz` and the sanity and utility
+  reports as real results. The error table (no memory 4.57, random 5 4.16, oracle top 5
+  3.50, oracle bottom 5 5.48) may be quoted. The regime split (useful share 0.364 same
+  against 0.340 other among older phases; mean gap over three data seeds +0.005, negative
+  for one) may NOT be quoted as evidence that memories are regime-specific, and any paper
+  or poster text using the table must carry that limitation.
+- Impact: notes/m2/step-08.md, paper/member2-rq1.tex, poster/member2-panel.md,
+  experiments/rq1/results/. No contract change.
