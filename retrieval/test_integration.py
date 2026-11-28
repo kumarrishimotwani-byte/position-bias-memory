@@ -3,6 +3,8 @@ import numpy as np
 import pytest
 import yaml
 
+from matplotlib.figure import Figure
+
 from contracts import load_component, load_components
 from demo.shell import load_panels, render_demo
 from evaluation.cascade import cascade_learner
@@ -18,6 +20,17 @@ from stubs.synthetic_memories import make_synthetic_memories
 from stubs.synthetic_oracle import make_synthetic_oracle
 
 COMPONENTS = "experiments/rq2/components.yaml"
+STUBS = "experiments/rq2/components_stub.yaml"  # quick tests: no torch, no episode file
+
+
+def stub_config(tmp_path, **changes):
+    """The integration config pointed at the stub components."""
+    with open("experiments/rq2/integration.yaml") as f:
+        cfg = yaml.safe_load(f)
+    cfg.update(components=STUBS, seeds=[0], **changes)
+    path = tmp_path / "config.yaml"
+    path.write_text(yaml.safe_dump(cfg), encoding="utf-8")
+    return str(path), cfg
 
 
 @pytest.fixture(scope="module")
@@ -31,8 +44,42 @@ def episodes():
     return generate_episodes()
 
 
-def test_every_configured_component_loads():
-    assert load_components(COMPONENTS)["retriever"] is CosineRetriever
+@pytest.mark.parametrize("components", [COMPONENTS, STUBS])
+def test_every_configured_component_loads(components):
+    pytest.importorskip("torch")
+    assert load_components(components)["retriever"] is CosineRetriever
+
+
+def test_real_components_work_with_retrieval(tmp_path, episodes):
+    """Member 2's roles end to end, with a world model trained only briefly."""
+    pytest.importorskip("torch")
+    with open("experiments/rq1/worldmodel.yaml") as f:
+        settings = yaml.safe_load(f)
+    settings["predictor"].update(steps=30, batch=32)
+    settings["cache_dir"] = str(tmp_path / "cache")
+    config = tmp_path / "worldmodel.yaml"
+    config.write_text(yaml.safe_dump(settings), encoding="utf-8")
+    roles = load_components(COMPONENTS)
+    memset = roles["memories"](episodes=episodes, seed=7, config=str(config))
+    oracle = roles["oracle"](memset)
+    memset.validate()
+    oracle.validate()
+    assert memset.source == oracle.source == "real"
+    retriever = roles["retriever"]()
+    retriever.fit(memset)
+    query = memset.queries[0]
+    ranking = retriever.retrieve(query, k=5)
+    assert np.isfinite(roles["prediction_error"](query, ranking, 5))
+    log = roles["feedback"](memset, oracle, roles["retriever"](), n_rounds=3, k=5,
+                            learner=roles["learner_pbm"])
+    log.validate()
+    estimate = roles["learner_pbm"](log, memset.query_ids(), memset.memory_ids())
+    assert roles["metrics"](estimate, oracle, k=5, log=log).source == "real"
+    ax = Figure().subplots()
+    frame = {"state": query.state, "action": query.action,
+             "next_state": query.target_next_state, "retrieved_ids": ranking.memory_ids}
+    roles["panel_prediction"](frame, ax, bundle=memset.bundle)
+    assert "STUB" not in ax.get_title()
 
 
 @pytest.mark.parametrize("model", ["pbm", "cascade"])
@@ -65,7 +112,7 @@ def test_real_episodes_tokenise_and_search(episodes):
 
 
 def test_ranking_panel_plugs_into_member_1s_demo(episodes):
-    panels = load_panels(COMPONENTS)
+    panels = load_panels(STUBS)  # the real prediction panel is tested above
     assert panels["panel_ranking"] is load_component("retrieval.panel:render")
     html = render_demo(episodes[0], sim_config=SimulationConfig.from_json(
         "experiments/member1-simulator.json"), panels=panels, max_frames=2)
@@ -81,12 +128,11 @@ def nothing_useful_oracle(memset, seed=0):
 
 def test_report_shows_na_when_no_memory_is_useful(tmp_path, monkeypatch, capsys):
     """Review of PR #27: NDCG is undefined then, and the report must still finish."""
-    with open(COMPONENTS) as f:
+    with open(STUBS) as f:
         roles = yaml.safe_load(f)
     roles["oracle"] = f"{__name__}:nothing_useful_oracle"
-    with open("experiments/rq2/integration.yaml") as f:
-        cfg = yaml.safe_load(f)
-    cfg.update(seeds=[0], components=str(tmp_path / "components.yaml"))
+    _, cfg = stub_config(tmp_path)
+    cfg["components"] = str(tmp_path / "components.yaml")
     cfg["loop"]["n_rounds"] = 4
     (tmp_path / "components.yaml").write_text(yaml.safe_dump(roles), encoding="utf-8")
     (tmp_path / "config.yaml").write_text(yaml.safe_dump(cfg), encoding="utf-8")
@@ -101,12 +147,10 @@ def test_report_shows_na_when_no_memory_is_useful(tmp_path, monkeypatch, capsys)
 
 
 def test_report_labels_and_reproducibility(tmp_path):
-    with open("experiments/rq2/integration.yaml") as f:
-        cfg = yaml.safe_load(f)
-    cfg.update(seeds=[0], exposure_models=["pbm"])
+    config, cfg = stub_config(tmp_path, exposure_models=["pbm"])
     cfg["loop"]["n_rounds"] = 8
-    config = tmp_path / "small.yaml"
-    config.write_text(yaml.safe_dump(cfg), encoding="utf-8")
+    with open(config, "w", encoding="utf-8") as f:
+        yaml.safe_dump(cfg, f)
     first = run(str(config), str(tmp_path / "a"))
     second = run(str(config), str(tmp_path / "b"))
     assert first[0] == second[0] and [r.values for r in first[1]] == [r.values for r in second[1]]

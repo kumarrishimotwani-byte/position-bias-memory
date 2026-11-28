@@ -770,3 +770,24 @@ table. Fix any mismatch before this entry is Accepted.
   below naive in all six. Gains are small (at most about 6% of the gap to the
   oracle) and Kendall tau stays near zero. See notes/m3/step-10.md.
 - Commit:
+
+### D-038: Step 9 completed: retrieval runs on Member 2's components
+- Date: 2026-11-28
+- By: Member 3 and agent (step 9)
+- Status: Proposed (extends D-035)
+- Context: Member 2's memories, oracle, prediction error and prediction panel
+  reached main. The RQ2 rehearsal (D-036) reads the same components file.
+- Decision:
+  - experiments/rq2/components.yaml points those four roles at Member 2's code.
+  - experiments/rq2/components_stub.yaml keeps them as stubs; the rehearsal and
+    the quick tests use it, and the rehearsal's outputs are unchanged.
+  - The integration report runs on data seeds 7, 8 and 9 with all memories.
+    It is an integration check, not RQ2.
+  - A test runs the real roles end to end with a briefly trained world model,
+    so it needs torch but no episode file.
+- Alternatives: leaving the file on stubs; using the saved inputs of D-037,
+  which would tie step 9 to the RQ2 pull request's files.
+- Impact: experiments/rq2/, retrieval/integration_report.py,
+  retrieval/test_integration.py. Running the integration report now needs torch
+  and data/member1/episodes.npz. The shared components file is unchanged.
+- Commit:

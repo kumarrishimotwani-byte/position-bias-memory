@@ -5,8 +5,8 @@
 Part A  Member 1's real episodes -> state tokenizer: Zipf and Heaps checks.
         Writes real_<name>_tokenizer.json.
 Part B  Feedback loop with the naive, PBM and Cascade learners, scored by
-        Member 4's metrics. Writes <name>_metrics.csv (Metrics contract),
-        prefixed stub_ because memories and oracle are still stubs.
+        Member 4's metrics. Writes <name>_metrics.csv (Metrics contract), prefixed
+        stub_ if any component used is a stub.
 
 Two rankings are scored for each method after the last round:
     <method>_shown     the ranking the loop would show next (without

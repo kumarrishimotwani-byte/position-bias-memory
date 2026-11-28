@@ -4,7 +4,7 @@
 # Real run: point `memories` and `oracle` in the components file at Member 2's,
 # set `far_lite` to their retriever, copy this file and keep everything else.
 name: rq2
-components: experiments/rq2/components.yaml
+components: experiments/rq2/components_stub.yaml
 output_dir: experiments/rq2/results
 seeds: [100, 101, 102, 103, 104, 105, 106, 107, 108, 109,
         110, 111, 112, 113, 114, 115, 116, 117, 118, 119]
