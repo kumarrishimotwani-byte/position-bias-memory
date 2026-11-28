@@ -181,6 +181,19 @@ def test_no_exploration_when_everything_is_already_shown(world):
     assert np.array_equal(a.memory_id, _loop(world, k=40, n_rounds=3).memory_id)
 
 
+@pytest.mark.parametrize("model", ["pbm", "cascade"])
+def test_loop_with_nothing_useful_examines_but_never_clicks(model):
+    memset = make_synthetic_memories(n_memories=20, n_queries=3, seed=1)
+    oracle = make_synthetic_oracle(memset, seed=1)
+    oracle.utility = -np.abs(oracle.utility)
+    log = run_loop(memset, oracle, CosineRetriever(), n_rounds=5, k=5, exposure_model=model,
+                   learner=click_share)
+    log.validate()
+    assert not log.click.any() and log.examined.any()
+    if model == "cascade":
+        assert log.examined.all()  # with no click, the reader goes to the bottom
+
+
 def test_prior_is_rescaled_per_query(world):
     retriever = CosineRetriever()
     retriever.fit(world[0])
@@ -255,7 +268,9 @@ def test_source_is_stub_with_a_stub_retriever():
 @pytest.mark.parametrize("bad", [{"n_rounds": 0}, {"k": 0}, {"swap_prob": 2}, {"n0": 0},
                                  {"eta": -1}, {"exposure_model": "x"},
                                  {"rule": "x"}, {"weight": -1}, {"mix": 2},
-                                 {"explore_prob": -0.1}, {"alpha_scale": "x"}])
+                                 {"explore_prob": -0.1}, {"alpha_scale": "x"},
+                                 {"weight": np.inf}, {"weight": np.nan}, {"n0": np.inf},
+                                 {"eta": np.inf}, {"min_best": np.nan}, {"mix": np.nan}])
 def test_bad_settings(world, bad):
     with pytest.raises(ValueError):
         _loop(world, **bad)

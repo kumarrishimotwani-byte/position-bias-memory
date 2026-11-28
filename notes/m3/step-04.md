@@ -32,4 +32,6 @@ Example with attractiveness 0.2, 0.8, 0.5 and η = 1:
 
 Of 170 queries, 38 have no positive utility and 60 have a best utility between 0 and 0.02. With `min_best=0` those 60 give full-strength clicks to what Member 2 would call useless memories. Member 3 set `min_best: 0.02`, their threshold, in `experiments/rq2/learners_mixed.yaml`; Member 2 has not yet agreed, and the `run_loop` default stays 0. Per-query scaling also removes differences in usefulness between queries.
 
+**After review (D-034).** If no query has a useful memory, for example on a small time slice, α is now 0 everywhere and the loop records examinations with no clicks. It used to stop with an error. `eta`, `n0`, `weight` and `min_best` must be finite.
+
 **What the next person needs.** α and γ belong to the simulated environment. Learners must not read them.

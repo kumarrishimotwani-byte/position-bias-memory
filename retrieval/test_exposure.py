@@ -91,15 +91,21 @@ def test_min_best_removes_queries_with_only_tiny_utility():
     assert attractiveness(oracle, min_best=0.02)[0].tolist() == [0, 0]
 
 
-@pytest.mark.parametrize("kw", [{}, {"scale": "table"}])
-def test_attractiveness_rejects_a_table_with_nothing_useful(kw):
-    with pytest.raises(ValueError):
-        attractiveness(_oracle([[-1.0, 0.0]]), **kw)
+@pytest.mark.parametrize("kw", [{}, {"scale": "table"}, {"min_best": 5.0}])
+def test_nothing_useful_gives_zero_attractiveness(kw):
+    """Review of PR #13: a valid table with no useful memory must not stop the loop."""
+    oracle = _oracle([[-0.2, 0.0], [-1.0, -3.0]])
+    oracle.validate()
+    assert attractiveness(oracle, **kw).tolist() == [[0, 0], [0, 0]]
 
 
 def test_bad_arguments():
     rng = np.random.default_rng(0)
     with pytest.raises(ValueError):
         simulate_session(ALPHA, "dbn", rng)
-    with pytest.raises(ValueError):
-        pbm_gamma(3, eta=-1)
+    for eta in (-1, np.inf, np.nan):
+        with pytest.raises(ValueError):
+            pbm_gamma(3, eta=eta)
+    for min_best in (-1, np.inf, np.nan):
+        with pytest.raises(ValueError):
+            attractiveness(_oracle([[1.0]]), min_best=min_best)
