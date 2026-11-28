@@ -42,6 +42,13 @@ def test_quantiser_categories_and_bins():
         q.symbols([0.0, np.nan])
 
 
+def test_rover_grid_coordinates_stay_distinct():
+    """Review of PR #11: a 14-wide grid must not be squashed into bins (D-024)."""
+    rows = np.arange(14.0).repeat(3)[:, None]
+    symbols = {Quantiser("s").fit(rows).symbols([x])[0] for x in range(14)}
+    assert len(symbols) == 14
+
+
 def _toy_memset():
     """Two memories: driving east into hazardous sand, and east over safe plain."""
     def memory(i, state):

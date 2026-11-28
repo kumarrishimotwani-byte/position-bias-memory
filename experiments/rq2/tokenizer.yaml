@@ -7,7 +7,7 @@ components: experiments/components.yaml
 memories: {n_memories: 200, n_queries: 20}
 tokenizer:
   n_bins: 4            # quantile bins for a continuous column
-  max_categories: 8    # a column with at most this many distinct values is categorical
+  max_categories: 16   # a column with at most this many distinct values is categorical
   num_merges: 100      # upper limit on BPE merges
   min_pair_count: 2    # stop when no adjacent pair occurs this often
 output_dir: experiments/rq2/results

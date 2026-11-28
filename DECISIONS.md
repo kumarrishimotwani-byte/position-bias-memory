@@ -307,3 +307,70 @@ table. Fix any mismatch before this entry is Accepted.
 - Impact: retrieval/pagerank.py, retriever_report.py;
   experiments/rq2/pagerank.yaml. No contract change.
 - Commit:
+
+### D-024: Tokenizer settings after the review of PRs #10 and #11
+- Date: 2026-11-28
+- By: Member 3 and agent
+- Status: Proposed (amends D-021)
+- Context: Member 4's review found that max_categories = 8 bins the rover's
+  x (14 values) and y (10 values) columns, so nearby positions become
+  indistinguishable to BM25.
+- Decision:
+  - max_categories = 16 in the code default and the experiments/rq2 configs.
+  - Recorded from D-021: BPE merges only neighbouring columns, in the order
+    state columns then action columns.
+  - Recorded from D-021 and D-022: indexing base symbols plus merged pieces
+    weights closer matches more and lengthens documents for BM25's b.
+- Alternatives: naming categorical columns explicitly in the config.
+- Impact: retrieval/tokenizer.py; experiments/rq2/*.yaml; notes/m3. Stub
+  results are unchanged. No contract change.
+- Commit:
+
+### D-025: Exposure model and attractiveness
+- Date: 2026-11-28
+- By: Member 3 and agent (step 4)
+- Status: Proposed
+- Context: the loop needs examination probabilities and the probability that
+  an examined memory is clicked, derived from the signed oracle utility.
+- Decision:
+  - PBM: gamma_i = 1 / i**eta. Cascade: examine from the top and stop at the
+    first click.
+  - alpha = max(0, utility) / largest utility in the oracle table, so a memory
+    that does not help is never clicked. A table with no positive utility is
+    rejected.
+  - Both models use the same number of random draws per session.
+- Alternatives: the stub's min-max rescaling (harmful memories get clicks);
+  rescaling per query.
+- Risk (untested on real data): one very large utility would make all other
+  clicks rare.
+- Impact: retrieval/exposure.py. Clicks differ from stubs/synthetic_feedback.
+- Commit:
+
+### D-026: Feedback loop and re-ranking rule
+- Date: 2026-11-28
+- By: Member 3 and agent (step 5)
+- Status: Proposed
+- Context: the loop must turn estimates into the next ranking, and how it
+  treats memories without feedback strongly affects RQ1 and RQ2.
+- Decision:
+  - Score = (clicks + n0 * prior) / (evidence + n0), n0 = 2, fixed before any
+    learner was run. prior = the retriever's score min-max rescaled per query.
+    evidence = the estimate's `evidence` array if present, else its counts.
+  - Every query is ranked each round; estimates update at the end of the round.
+  - With probability swap_prob (0.1) a session swaps two ranks of the top k.
+  - Random numbers depend on (seed, round, query), so runs with different
+    learners share them.
+  - An optional grade(log) hook changes the newest round's clicks before the
+    learner sees them; it may change nothing else.
+  - run_loop needs the memory set, oracle and retriever, which the call shape
+    in evaluation/runner.py (oracle only) cannot provide. Member 4 to adapt.
+  - The log is labelled stub if the memory set, oracle, retriever or any
+    estimate is a stub.
+  - experiments/components.yaml keeps the stub feedback and panel for now.
+- Alternatives: unseen memories scored 0 (stronger lock-in, partly by
+  construction); exploring memories below the top k.
+- Limitation: swaps stay within the top k, so a memory below it is shown only
+  if the scores move it up.
+- Impact: retrieval/loop.py, panel.py, loop_report.py;
+  experiments/rq2/loop.yaml; Members 1, 2 and 4. No contract change.
+- Commit:

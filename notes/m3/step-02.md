@@ -41,8 +41,10 @@ These follow from how the stubs are built: the oracle is made from embedding cos
 
 **Decisions.** D-022: IDF ln(1 + …), min-max weighted-sum hybrid with w = 0.5, ties by memory ID. Alternatives: the probabilistic IDF with or without a floor, reciprocal rank fusion.
 
+**Effect of indexing merged pieces (D-021).** One matching step contributes its base symbols and each merged piece, so a closer match counts several times, much like n-gram boosting. The pieces also lengthen each memory, which enters BM25 through the length penalty b.
+
 **Limitations.** Scoring is a Python loop over postings, adequate for a few thousand memories. Not run on real memories or on Colab.
 
 **What the next person needs.**
 - Member 4 (reviewer): every retriever returns ids best first with non-increasing scores. Cosine scores can be negative.
-- Swapping `retriever:` in `experiments/components.yaml` away from the stub will fail `tests/test_stubs.py::test_components_yaml_loads`, which expects the stub. That test belongs to the shared tests.
+- Swapping `retriever:` in `experiments/components.yaml` away from the stub failed a shared test at the time of this step. Member 4 changed that test in commit `2bdf37e` to accept any retriever that follows the contract.
