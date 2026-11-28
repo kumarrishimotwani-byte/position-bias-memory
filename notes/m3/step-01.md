@@ -42,8 +42,10 @@ All query terms are found in the memories (1.0). With only 24 base symbols this 
 
 **Decisions.** D-021: merge within a step only, and index base symbols plus merged pieces. Alternatives were merging across steps, rebuilding query history, and tokenising the embedding.
 
-**Limitations.** BM25 over these terms cannot match motion patterns that span several steps. Not yet run on real memories, and not run on Colab.
+**After review (D-024).** The categorical limit was raised from 8 to 16 distinct values, so the rover's 14 by 10 grid coordinates stay distinct. The stub numbers above are unchanged, because every stub column has more than 16 values. BPE joins only neighbouring columns, in the order s0, s1, …, a0, a1: with the rover columns [x, y, terrain, hazard] and [dx, dy], "terrain + hazard" can become a token but "x + hazard" cannot.
+
+**Limitations.** BM25 over these terms cannot match motion patterns that span several steps. A grid wider than 16 cells would be binned again. Not yet run on real memories, and not run on Colab.
 
 **What the next person needs.**
-- Member 2: the tokenizer reads `window_states`, `window_actions`, `Query.state` and `Query.action`. Columns holding categories should keep few distinct values (at most 8 by default) so they are not binned. It never reads `target_next_state`.
+- Member 2: the tokenizer reads `window_states`, `window_actions`, `Query.state` and `Query.action`. Columns holding categories should keep few distinct values (at most 16 by default) so they are not binned. It never reads `target_next_state`.
 - Member 4 (reviewer, after step 2): `StateTokenizer.fit(memset)` is deterministic and uses memories only.

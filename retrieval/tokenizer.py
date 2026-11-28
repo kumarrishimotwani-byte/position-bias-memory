@@ -32,7 +32,7 @@ JOIN = "+"  # "s2=1" merged with "s3=1" is written "s2=1+s3=1"
 class Quantiser:
     """Maps each column of a (n, dim) array to symbols such as "s0=b2"."""
 
-    def __init__(self, prefix: str, n_bins: int = 4, max_categories: int = 8):
+    def __init__(self, prefix: str, n_bins: int = 4, max_categories: int = 16):
         if n_bins < 2 or max_categories < 1:
             raise ValueError("need n_bins >= 2 and max_categories >= 1")
         self.prefix = prefix
@@ -133,7 +133,7 @@ def apply_bpe(word: tuple[str, ...], merges: list[tuple[str, str]]):
 class StateTokenizer:
     """Fit on the memories, then tokenise memories and queries the same way."""
 
-    def __init__(self, n_bins: int = 4, max_categories: int = 8, num_merges: int = 100,
+    def __init__(self, n_bins: int = 4, max_categories: int = 16, num_merges: int = 100,
                  min_pair_count: int = 2):
         self.num_merges = num_merges
         self.min_pair_count = min_pair_count

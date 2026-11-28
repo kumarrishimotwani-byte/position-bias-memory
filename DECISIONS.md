@@ -182,3 +182,21 @@ table. Fix any mismatch before this entry is Accepted.
 - Impact: retrieval/pagerank.py, retriever_report.py;
   experiments/rq2/pagerank.yaml. No contract change.
 - Commit:
+
+### D-024: Tokenizer settings after the review of PRs #10 and #11
+- Date: 2026-11-28
+- By: Member 3 and agent
+- Status: Proposed (amends D-021)
+- Context: Member 4's review found that max_categories = 8 bins the rover's
+  x (14 values) and y (10 values) columns, so nearby positions become
+  indistinguishable to BM25.
+- Decision:
+  - max_categories = 16 in the code default and the experiments/rq2 configs.
+  - Recorded from D-021: BPE merges only neighbouring columns, in the order
+    state columns then action columns.
+  - Recorded from D-021 and D-022: indexing base symbols plus merged pieces
+    weights closer matches more and lengthens documents for BM25's b.
+- Alternatives: naming categorical columns explicitly in the config.
+- Impact: retrieval/tokenizer.py; experiments/rq2/*.yaml; notes/m3. Stub
+  results are unchanged. No contract change.
+- Commit:

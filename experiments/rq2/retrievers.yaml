@@ -6,7 +6,7 @@ seeds: [0, 1, 2, 3, 4]
 components: experiments/components.yaml
 memories: {n_memories: 200, n_queries: 20}
 k: 10
-tokenizer: {n_bins: 4, max_categories: 8, num_merges: 100, min_pair_count: 2}
+tokenizer: {n_bins: 4, max_categories: 16, num_merges: 100, min_pair_count: 2}
 bm25: {k1: 1.2, b: 0.75}
 hybrid: {weight: 0.5}   # weight on cosine; 1 - weight on BM25
 output_dir: experiments/rq2/results
