@@ -122,3 +122,75 @@ table. Fix any mismatch before this entry is Accepted.
 - Alternatives: A random walk or a larger dataset.
 - Impact: Member 2 can load the dataset directly. The shared contract is unchanged.
 - Commit: Recorded in Git by the D-008 commit message.
+
+### D-013: Metric definitions
+- Date: 2026-11-20
+- By: Member 4 and agent (step 2)
+- Status: Proposed
+- Context: NDCG, Kendall tau and the loop metrics each have several common
+  variants, and graded oracle utility can be negative.
+- Decision: NDCG@k uses linear gain = oracle utility clipped at 0 and the
+  log2(i+1) discount; queries with no positive utility are skipped (NDCG is
+  undefined there). Kendall tau is tau-b over all memories for each query,
+  with memories that have no estimate tied below every estimated one.
+  Gini and the Zipf exponent use retrieval counts (times shown in the
+  top-k), including zeros for Gini; Zipf is a least-squares log-log fit over
+  memories shown at least once. share_examined reads the log's hidden
+  `examined` column, which is allowed for evaluation but not for learners.
+- Alternatives: exponential gain 2^u - 1; tau over observed memories only;
+  counting examinations instead of retrievals for Gini.
+- Impact: evaluation/metrics.py; every RQ figure.
+- Commit:
+
+### D-014: Cascade estimator and reference naive/PBM learners
+- Date: 2026-11-20
+- By: Member 4 and agent (step 3)
+- Status: Proposed
+- Context: the Cascade learner needs comparison partners, and RQ4 needs
+  naive and PBM estimates before Member 3's steps 6 and 7 land.
+- Decision: the Cascade learner infers examination from clicks with
+  E(1) = 1 and E(i+1) = E(i)(1 - C(i)) per (round, query) session, and
+  estimates alpha = clicks on examined impressions / inferred examinations.
+  Clicks after the first one in a session are ignored, as the model says.
+  `evaluation/reference_learners.py` holds stand-in naive (CTR) and PBM
+  (clicks / sum of gamma(rank)) learners. PBM is given the TRUE simulator
+  gamma, so it is a best case. They are replaced by Member 3's learners
+  through the runner config.
+- Alternatives: the DBN click model; putting the stand-ins in stubs/
+  (rejected: stubs/ changes need all four members).
+- Observed (stub data, unverified on real data): Cascade estimates are far
+  closer to the true attractiveness than naive CTR. On Kendall tau, though,
+  naive can beat Cascade when the logging ranker is already good, because
+  naive's position penalty then mirrors true relevance. With an
+  uninformative logging ranker, Cascade wins clearly. RQ2 and RQ4 should
+  report both ranking and calibration metrics.
+- Impact: evaluation/cascade.py, evaluation/reference_learners.py; Member 3
+  (RQ2 comparison).
+- Commit:
+
+### D-020: Review fixes to evaluation interfaces (PRs #6–#9)
+- Date: 2026-11-28
+- By: Member 4 and agent
+- Status: Proposed
+- Context: Member 1's and Member 2's reviews found checkpoint leakage,
+  provenance gaps, a signed-demotion bug, learner-config overrides, a
+  non-portable temp path and an early-frame panel bug.
+- Decision:
+  - compute_metrics scores loop metrics on rounds <= estimate.round when
+    estimate.round >= 0.
+  - The D-014 stand-in learners always label estimates "stub".
+  - Provenance is derived from every object a run uses, not only module
+    names: the RQ3 adapter checks the memory set, oracle, log and estimates
+    it gets back, and RQ4 labels each damage row from both sides of the
+    comparison.
+  - The RQ3 adapter passes episodes to any non-stub memories factory, and
+    a non-stub factory that cannot take them is an error.
+  - Reference learners are defaults only; configured learners are not
+    overwritten, and the true gamma goes only to the reference PBM.
+  - Verifier demotion uses v - (1 - demotion)|v|, which equals v * demotion
+    for v >= 0 and never raises a negative score.
+  - The panel uses the OS temp directory and stays empty before the first
+    checkpoint.
+- Impact: evaluation/metrics.py, reference_learners.py, runner.py,
+  rq3_adapter.py, verifier.py, panel.py, rq4.py; D-014, D-016, D-018, D-019.
+- Commit:
