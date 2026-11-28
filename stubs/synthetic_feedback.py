@@ -27,7 +27,7 @@ def make_synthetic_feedback(oracle: OracleUtility, n_rounds: int = 50, k: int = 
                             exposure_model: str = "pbm", eta: float = 1.0,
                             rank_noise: float = 0.3, swap_prob: float = 0.1,
                             seed: int = 0) -> FeedbackLog:
-    rng = np.random.default_rng(seed)
+    rng = np.random.default_rng([seed, 6])  # salted: independent of other stubs
     u = oracle.utility
     rel = np.clip((u - u.min()) / (u.max() - u.min() + 1e-12), 0, 1)  # click prob if examined
     gamma = pbm_gamma(k, eta)
@@ -40,7 +40,7 @@ def make_synthetic_feedback(oracle: OracleUtility, n_rounds: int = 50, k: int = 
         for qi, qid in enumerate(oracle.query_ids):
             order = top[qi].copy()
             swapped = np.zeros(k, dtype=bool)
-            if rng.random() < swap_prob:
+            if k >= 2 and rng.random() < swap_prob:  # a swap needs two ranks
                 a, b = rng.choice(k, size=2, replace=False)
                 order[[a, b]] = order[[b, a]]
                 swapped[[a, b]] = True

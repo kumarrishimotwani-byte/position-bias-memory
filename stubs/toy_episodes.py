@@ -11,7 +11,7 @@ from contracts import Episode
 
 def make_toy_episodes(n_episodes: int = 40, length: int = 50, state_dim: int = 4,
                       action_dim: int = 2, n_regimes: int = 3, seed: int = 0) -> list[Episode]:
-    rng = np.random.default_rng(seed)
+    rng = np.random.default_rng([seed, 1])  # salted: independent of other stubs
     episodes = []
     for e in range(n_episodes):
         regime = int(rng.integers(n_regimes))

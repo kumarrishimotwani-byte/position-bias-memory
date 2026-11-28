@@ -14,7 +14,7 @@ from contracts import MemorySet, OracleUtility
 
 def make_synthetic_oracle(memset: MemorySet, regime_bonus: float = 0.5, noise: float = 0.2,
                           seed: int = 0) -> OracleUtility:
-    rng = np.random.default_rng(seed)
+    rng = np.random.default_rng([seed, 4])  # salted: independent of other stubs
     M = memset.memory_embeddings()
     Q = np.stack([q.embedding for q in memset.queries])
     cos = (Q @ M.T) / (np.linalg.norm(Q, axis=1, keepdims=True) * np.linalg.norm(M, axis=1))

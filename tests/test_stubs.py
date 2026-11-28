@@ -135,5 +135,33 @@ def test_panels_render(panel):
 
 
 def test_components_yaml_loads():
+    """Every role loads. The retriever role may be any class obeying the Retriever
+    contract, so swapping the stub for a real retriever does not fail this test."""
     comps = load_components("experiments/components.yaml")
-    assert comps["retriever"] is RandomRetriever
+    retriever = comps["retriever"]()
+    assert isinstance(retriever, Retriever)
+    ms = make_synthetic_memories(n_memories=20, n_queries=2, seed=0)
+    retriever.fit(ms)
+    retriever.retrieve(ms.queries[0], k=5).validate()
+
+
+def test_feedback_k1_with_swaps(oracle):
+    """Regression (PR #1 review): k=1 with swaps enabled must not crash."""
+    log = make_synthetic_feedback(oracle, n_rounds=5, k=1, swap_prob=1.0, seed=0)
+    log.validate()
+    assert len(log) == 5 * len(oracle.query_ids)  # one impression per query per round
+    assert np.all(log.rank == 1) and not log.swapped.any()
+
+
+def test_stub_random_streams_are_independent():
+    """Regression: oracle noise and the feedback ranker must not share a stream.
+
+    With the same seed, an unsalted default_rng(seed) in both stubs made a
+    'random' ranker (huge rank_noise) pick exactly the memories with the
+    largest oracle noise, so every shown memory looked useful.
+    """
+    ms = make_synthetic_memories(n_memories=80, n_queries=10, seed=0)
+    o = make_synthetic_oracle(ms, seed=0)
+    log = make_synthetic_feedback(o, n_rounds=1, k=20, rank_noise=1e4, swap_prob=0.0, seed=0)
+    shown_u = np.array([o.value(int(q), int(m)) for q, m in zip(log.query_id, log.memory_id)])
+    assert np.mean(shown_u <= 0) > 0.1  # about 30% of all utilities are <= 0

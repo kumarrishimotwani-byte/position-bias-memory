@@ -13,7 +13,7 @@ from contracts import Memory, MemorySet, Query
 def make_synthetic_memories(n_memories: int = 200, n_queries: int = 20, embed_dim: int = 16,
                             state_dim: int = 4, action_dim: int = 2, window: int = 5,
                             n_regimes: int = 3, seed: int = 0) -> MemorySet:
-    rng = np.random.default_rng(seed)
+    rng = np.random.default_rng([seed, 3])  # salted: independent of other stubs
     # Regime centres: memories from the same regime cluster together.
     centres = rng.normal(0, 1, (n_regimes, embed_dim))
 
