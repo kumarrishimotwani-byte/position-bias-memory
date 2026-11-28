@@ -1,0 +1,13 @@
+# Member 3, step 3 (stretch): graph retriever next to the step 2 retrievers (D-023).
+#   python -m retrieval.retriever_report --config experiments/rq2/pagerank.yaml
+# With the stub memories and oracle this is a wiring check only, not a result.
+name: pagerank
+seeds: [0, 1, 2, 3, 4]
+components: experiments/components.yaml
+memories: {n_memories: 200, n_queries: 20}
+k: 10
+tokenizer: {n_bins: 4, max_categories: 16, num_merges: 100, min_pair_count: 2}
+bm25: {k1: 1.2, b: 0.75}
+hybrid: {weight: 0.5}
+pagerank: {n_neighbours: 10, n_seeds: 10, damping: 0.85}
+output_dir: experiments/rq2/results
