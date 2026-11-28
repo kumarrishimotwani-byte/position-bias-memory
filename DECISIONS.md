@@ -200,3 +200,23 @@ table. Fix any mismatch before this entry is Accepted.
 - Impact: retrieval/tokenizer.py; experiments/rq2/*.yaml; notes/m3. Stub
   results are unchanged. No contract change.
 - Commit:
+
+### D-025: Exposure model and attractiveness
+- Date: 2026-11-28
+- By: Member 3 and agent (step 4)
+- Status: Proposed
+- Context: the loop needs examination probabilities and the probability that
+  an examined memory is clicked, derived from the signed oracle utility.
+- Decision:
+  - PBM: gamma_i = 1 / i**eta. Cascade: examine from the top and stop at the
+    first click.
+  - alpha = max(0, utility) / largest utility in the oracle table, so a memory
+    that does not help is never clicked. A table with no positive utility is
+    rejected.
+  - Both models use the same number of random draws per session.
+- Alternatives: the stub's min-max rescaling (harmful memories get clicks);
+  rescaling per query.
+- Risk (untested on real data): one very large utility would make all other
+  clicks rare.
+- Impact: retrieval/exposure.py. Clicks differ from stubs/synthetic_feedback.
+- Commit:
