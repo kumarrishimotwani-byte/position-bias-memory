@@ -572,6 +572,25 @@ table. Fix any mismatch before this entry is Accepted.
 - Impact: Members 3 and 4.
 - Commit:
 
+### D-053: FAR-lite training
+- Date: 2026-11-28
+- By: Member 2 and agent
+- Status: Proposed
+- Context: FAR-lite must not train on evaluation judgments.
+- Decision: Two-tower retriever, listwise loss, separate far_train queries, utility observed for all memories (cosine_top_n available).
+- Alternatives: Utility only for retrieved candidates.
+- Impact: RQ2; Member 3.
+- Commit:
+
+### D-055: Oracle table not published yet
+- Date: 2026-11-28
+- By: Member 2 and agent
+- Status: Proposed
+- Context: On real episodes the predictor does not use memories in a regime-specific way (notes/m2/step-08.md).
+- Decision: Do not hand the real table to Members 3 and 4 until fixed; they keep the stubs.
+- Alternatives: Publish with caveats.
+- Impact: Members 1, 3, 4. Needs team input.
+
 ### D-058: Publish the oracle table, with its limitation stated
 - Date: 2026-11-28
 - By: Member 2 and agent (step 8)
