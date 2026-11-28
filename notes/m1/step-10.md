@@ -25,6 +25,25 @@ resolve how rover episodes and input provenance are enforced.
 
 **Decisions.** D-012 records the sweep and the provenance check.
 
-**What the next person needs.** Connect the real runner and regenerate the
-figure before adding a real RQ3 results paragraph. The workflow-check plot
-shows synthetic behavior only.
+**Regime input audit.** Run `python -m sim.regime_audit --episodes data/member1/episodes.npz`.
+On the default generated archive, 233 of 400 distinct state-and-action
+inputs occurred in more than one regime. For 49 of those inputs, the same
+observation and action led to both hazardous and safe next steps in
+different regimes. Those 49 inputs account for 261 of 1,423 transitions.
+This measures ambiguity in the simulator's next-step hazard, before any
+model or retrieval method is fitted.
+
+**Provisional oracle check.** On Member 2's default seed 7 setup, the
+Windows CPU run produced 141 memories and 170 queries. Of those queries,
+57.6% had no memory above the configured utility threshold of 0.02.
+Across all query-memory pairs, the useful fractions were 0.332 in the
+same regime and 0.329 across regimes. These checks support keeping the
+oracle validation open. They do not measure feedback learning.
+
+**What the next person needs.** Member 2's step 8 review notes withhold the
+oracle pending reproducibility and validation. Before reporting RQ3,
+agree on how to compare prediction errors across schedules and how the
+feedback loop receives memories and queries in time order (D-031). In
+the current loop every round includes queries from all phases. Use the
+oracle top-`k` ranking as a reference defined by marginal single-memory
+utility, since a set of memories can have interacting effects.

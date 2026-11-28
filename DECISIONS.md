@@ -175,3 +175,20 @@ table. Fix any mismatch before this entry is Accepted.
   both the test and integrated pathways.
 - Impact: Steps 9 to 11, including the RQ3 plot and paper results paragraph.
 - Commit: Recorded in Git by the D-012 commit message.
+
+### D-031: Validate the regime treatment before reporting RQ3
+- Date: 2026-11-28
+- By: Member 1 and agent
+- Status: Proposed
+- Context: Member 2's provisional oracle has weak regime separation and its
+  results vary across machines. The current loop pools phases and sees all
+  queries in every round.
+- Decision: Measure the observed regime signal using identical state and
+  action inputs before tuning the simulator. For the final RQ3 sweep, agree
+  on a reproducible model and a shared error scale. Release memories and
+  queries in chronological order if interpreting shift frequency as an
+  online treatment.
+- Alternatives: Treat the existing pooled implementation as a comparison
+  of offline corpora and use a separate result for temporal adaptation.
+- Impact: RQ3 preview, validation protocol, and interpretation.
+- Commit: Recorded in Git by the D-031 commit message.

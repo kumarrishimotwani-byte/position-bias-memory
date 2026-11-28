@@ -34,6 +34,13 @@ these open-loop episodes describe the dataset. A task-success comparison
 between ranking methods requires rollouts in which retrieved predictions
 actually influence route choices.
 
+The current team retrieval loop sees all supplied queries every round.
+Comparing two pooled corpora can test how their composition affects a
+fixed evaluation, but interpreting regime frequency as temporal adaptation
+requires controlling when memories become available and which queries are
+active. Keep prediction error comparable across schedules by using a
+shared frozen model or an agreed, fixed evaluation scale. See D-031.
+
 ```sh
 python -m sim.rq3 --config experiments/rq3/member1.yaml --output-dir data/rq3
 ```
@@ -57,5 +64,6 @@ changing the plotted prediction-error gap.
 To check the connection to Member 4's runner after it is available in your
 checkout, copy the stub config and set
 `backend: evaluation.rq3_adapter:rq3_backend` in the copy. Keep
-`source: stub` for that check. The real run remains pending the PR #7
-adapter fixes and the Member 2 and 3 components.
+`source: stub` for that check. The real run remains pending Member 2's
+oracle validation and a closed-loop adapter that supplies Member 3's
+memory set, retriever, and learner.
