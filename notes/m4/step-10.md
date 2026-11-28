@@ -30,9 +30,13 @@ alongside the original design; nothing was tuned.
 - The mechanisms in the README must be re-checked once Members 2 and 3's
   components land and round-level injection is wired in.
 
-**Correction:** PBM falls below naive only under *reinforced* combined bias
-(0.513 vs 0.568). Under uniform combined bias it stays above (0.631 vs
-0.604). An earlier version said "under both biases", which was too broad.
+**Corrections:**
+- **D-029:** the familiarity-biased grader saturated to "everything examined
+  is helpful" as the log grew. The bounded version gives NDCG damage 0.033,
+  far below exposure bias (0.137).
+- **PBM claim withdrawn:** under familiarity-biased combined bias PBM and
+  naive are now equal (0.595 vs 0.597). The earlier "PBM falls below naive"
+  came from the saturated grader.
 
 **What the next person needs:**
 - The real run needs Member 3's loop (step 5) and learners (steps 6–7), and
