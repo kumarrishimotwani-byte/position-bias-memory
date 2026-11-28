@@ -71,49 +71,62 @@ Mechanisms to test on real data:
 python -m evaluation.rq4 --config experiments/rq4/stub_closed_loop.yaml   # about 1 min
 ```
 
-Each method now runs **inside Member 3's feedback loop** (`retrieval.loop:run_loop`):
+Each method runs **inside Member 3's feedback loop** (`retrieval.loop:run_loop`):
 it ranks, collects examination and clicks, has this round's clicks corrupted by
 the self-grader, re-estimates, and the next round's ranking uses the new
-estimate. This removes the replay limitation above. `naive_fixed` is the naive
-estimate from the same loop with **no** learner (the retriever ranking never
-updates), so comparing it with `naive` isolates the effect of the loop.
+estimate. Loop settings are pinned in the config (rule `blend`, no exploration,
+`alpha_scale: table`; D-072).
 
-NDCG@5 at round 59, mean over 5 seeds (`stub_rq4_closed_loop_damage.csv` has the sd):
+**What is scored (D-073).** `ndcg@k` and `kendall_tau*` score each method's
+**deployed policy**: the ordering the loop shows next, `ranking_scores(prior,
+estimate, rule, ...)`, before exploration and swaps. `naive_fixed` is the loop
+with no learner, so its deployed policy is the **frozen** retriever ranking. The
+learner's raw estimate, a post-hoc inference from the log, is kept separately
+as `custom:estimate_*` in the metrics CSV.
 
-| Condition | naive (in loop) | PBM (in loop) | Cascade (in loop) | LUCID (in loop) | naive, ranking never updated |
+Deployed-policy NDCG@5 at round 59, mean over 5 seeds
+(`stub_rq4_closed_loop_damage.csv` has the sd):
+
+| Condition | naive | PBM (true γ) | Cascade † | LUCID ‡ | frozen ranking (`naive_fixed`) |
 |---|---|---|---|---|---|
-| no bias | 0.943 | 0.943 | 0.841 | 0.943 | 0.943 |
-| exposure only (η = 1) | 0.753 | 0.823 | 0.765 | 0.753 | 0.879 |
-| uniform self-grading (ℓ = 0.4) | 0.891 | 0.891 | 0.828 | 0.886 | 0.933 |
-| familiarity-biased self-grading | 0.869 | 0.869 | 0.823 | 0.870 | 0.911 |
-| both, uniform | 0.614 | 0.743 | 0.758 | 0.664 | 0.864 |
-| both, familiarity-biased | 0.585 | 0.708 | 0.781 | 0.641 | 0.861 |
+| no bias | 0.945 | 0.945 | 0.797 | 0.946 | 0.859 |
+| exposure only (η = 1) | 0.725 | 0.826 | 0.689 | 0.725 | 0.859 |
+| uniform self-grading (ℓ = 0.4) | 0.912 | 0.912 | 0.826 | 0.909 | 0.859 |
+| familiarity-biased self-grading | 0.892 | 0.892 | 0.848 | 0.892 | 0.859 |
+| both, uniform | 0.647 | 0.751 | 0.722 | 0.682 | 0.859 |
+| both, familiarity-biased | 0.620 | 0.718 | 0.759 | 0.663 | 0.859 |
+
+† Every condition here uses **PBM-generated sessions**, so for Cascade this is a
+misspecification stress case, not a test of Cascade on Cascade-like behaviour.
+‡ LUCID's verifier checks the oracle, so it is an oracle-assisted stand-in.
 
 What the closed loop shows on stub data:
-1. **Exposure bias is the bigger culprit.** NDCG damage to naive is
-   0.190 from exposure bias, 0.052 from uniform grading, and
-   0.074 from familiarity-biased grading.
-2. **The loop amplifies the damage.** The same biases cost naive learning
-   0.190 (exposure) and 0.329 (both) when it re-ranks every round,
-   but only 0.064 and 0.079 when the ranking never changes.
-3. **The two biases compound.** Together they cost 0.329, more than
-   0.190 + 0.052.
-4. **Corrections help in the loop.** PBM (true γ) reaches 0.743 against naive's 0.614 under both biases.
-   LUCID reaches 0.664. Cascade is the most robust under combined bias
-   (0.758 / 0.781). A plausible reason, *untested*: Cascade
-   ignores clicks after the first one in a session, which is where lenient grading adds fake clicks.
+1. **Without bias, learning from feedback helps.** The adaptive naive policy
+   reaches 0.945, against 0.859 for the frozen ranking.
+2. **Exposure bias turns the loop harmful.** With position bias the adaptive
+   naive policy falls to 0.725, below the frozen ranking. With both biases it
+   falls to 0.647.
+3. **Exposure bias is the bigger culprit.** It costs the naive policy 0.221,
+   against 0.034 for uniform grading and 0.053 for
+   familiarity-biased grading. Together they cost 0.298, more than the sum
+   (0.254).
+4. **PBM (true γ) recovers much of the exposure damage** (0.826; 0.751
+   under both biases) but stays below the frozen ranking. LUCID helps under
+   combined bias (0.682 vs 0.647).
 
 Caveats specific to this stub run:
-- **The stub prior is close to the oracle.** The cosine retriever and the
-  stub oracle use the same embeddings, so "never update the ranking" is
-  unrealistically strong here, and every learner looks worse than
-  `naive_fixed`.
-- **The re-ranking rule shapes the loop.** Member 3's rule (D-026) is a
-  shrunk mean: shown-but-unclicked memories fall below unseen ones, so ranks
-  2–10 churn. Whether the loop entrenches or churns depends on it (see the
-  review of #13).
-- **The remaining stand-ins are unchanged:** PBM gets the true γ, the verifier
-  uses the oracle, and the learners are the D-014 stand-ins.
+- **The stub prior is already good.** The cosine retriever and the stub oracle
+  use the same embeddings, so the frozen ranking is a strong baseline.
+- **The ranking rule matters.** These numbers are for the `blend` rule (D-026);
+  Member 3's newer rules and exploration are not tested here.
+- **Stand-ins remain:** PBM gets the true γ (Member 3's estimated-γ learner can
+  be set as `learner_pbm`), LUCID uses the oracle, and memories and oracle are
+  stubs.
+- **Earlier claims are withdrawn.** A previous version of this section scored
+  the learners' raw estimates and claimed the loop "amplifies damage 3–4×".
+  Those were post-hoc inferences, not deployed rankings. The raw-estimate
+  numbers are still in the metrics CSV as `custom:estimate_ndcg@k` (for
+  example, naive 0.614 vs frozen-log naive 0.864 under both biases).
 
 ## Real run: what must be wired first
 

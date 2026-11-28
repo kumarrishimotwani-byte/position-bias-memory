@@ -26,11 +26,17 @@ corrupted grades change later rankings.
 **Decisions:** D-071 (closed loop) and D-070 (a bug fix found here: the
 familiarity-biased grader saturated to "everything is helpful").
 
-**Results (stub data, not findings):**
-- In the loop, position bias costs naive NDCG 0.190; uniform grading costs
-  0.052.
-- The loop multiplies the damage about 3–4× compared with a frozen ranking.
-- PBM, LUCID and Cascade all help. See `experiments/rq4/README.md`.
+**Results (stub data, not findings), scoring each policy's deployed ranking
+(D-073):**
+- Without bias, learning from feedback beats the frozen ranking (0.945 vs
+  0.859).
+- With position bias the adaptive policy falls below the frozen ranking
+  (0.725), and further with both biases (0.647).
+- PBM recovers much of the damage (0.826; 0.751).
+- Position bias costs 0.221, against 0.034 for uniform grading.
+- A previous version claimed the loop "amplifies damage 3–4×". It scored the
+  learners' raw estimates, not the deployed rankings, and is withdrawn (review
+  of #18). See `experiments/rq4/README.md`.
 
 **Not done (blocked):**
 - Member 2's real memories and oracle: their step 8 notes say not to use

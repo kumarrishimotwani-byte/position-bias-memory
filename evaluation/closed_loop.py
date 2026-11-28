@@ -22,8 +22,15 @@ Config, in addition to the runner's keys:
       alpha_scale: table
 
 Methods: naive, pbm, cascade, lucid each drive their own loop (same seed, so
-they share randomness). `naive_fixed` is the naive estimate from a loop with no learner (the retriever's
-ranking, apart from swaps). `oracle` is the ranking ceiling and has no loop
+they share randomness). At each checkpoint the reported ranking metrics
+(ndcg@k, kendall_tau, ...) score the DEPLOYED policy: the loop's own
+ranking_scores(prior, estimate, rule, ...) ordering, i.e. what it shows next
+before exploration and swaps (D-073). The learner's raw estimate is kept as
+custom:estimate_* (a post-hoc inference from the log).
+
+`naive_fixed` is the loop with no learner: its deployed policy is the frozen
+retriever prior; its custom:estimate_* columns are the naive estimate from
+that log. `oracle` is the ranking ceiling and has no loop
 metrics. The PBM stand-in still gets the TRUE gamma (D-014), and the verifier
 is still oracle-based (D-016) until Member 3's step 7 and Member 2's step 8.
 """
@@ -38,6 +45,7 @@ from contracts import EstimatedUtility, MetricsRecord, load_component
 from evaluation.bias_injection import inject_self_grading
 from evaluation.cascade import cascade_learner
 from evaluation.metrics import compute_metrics
+from evaluation.policy import check_loop_settings, deployed_policy, prior_for, ranking_settings
 from evaluation.verifier import lucid_verify, oracle_verifier
 
 LOOP_METHODS = ("naive", "pbm", "cascade", "lucid", "naive_fixed")
@@ -97,15 +105,17 @@ def run_condition_closed(c: dict, roles: dict, condition: str, seed: int) -> lis
     # Every ranking setting of run_loop comes from the config, so a change of
     # run_loop's defaults on main cannot silently change a result (D-072).
     settings = {key: v for key, v in loop_cfg.items() if key not in ("run", "retriever")}
-    accepted = set(inspect.signature(run_loop).parameters)
-    unknown = set(settings) - accepted
-    if unknown:
-        raise ValueError(f"loop settings not accepted by {loop_cfg.get('run')}: {sorted(unknown)}")
+    check_loop_settings(run_loop, settings)
     loop_kwargs = dict(n_rounds=fb["n_rounds"], k=k, exposure_model=fb.get("exposure_model", "pbm"),
                        eta=fb.get("eta", 1.0), swap_prob=fb.get("swap_prob", 0.1),
                        grade=grade, seed=seed, **settings)
-    stub = (any(_is_stub(roles[r]) for r in ("memories", "oracle"))
-            or "stub" in {memset.source, oracle.source})
+    ranking = ranking_settings(run_loop, settings)
+    prior = prior_for(make_retriever(), memset)  # the same prior run_loop builds
+    q_ids, m_ids = memset.query_ids(), memset.memory_ids()
+
+    base_stub = (any(_is_stub(roles[r]) for r in ("memories", "oracle"))
+                 or _is_stub(loop_cfg.get("retriever", "")) or "stub" in {memset.source, oracle.source})
+    learner_role = {"naive": roles["learner_naive"], "pbm": roles["learner_pbm"]}
     checkpoints = c.get("checkpoints", [fb["n_rounds"] - 1])
     tag = f"{c['name']}:{condition}"
     records = []
@@ -118,21 +128,31 @@ def run_condition_closed(c: dict, roles: dict, condition: str, seed: int) -> lis
                                      np.ones(oracle.utility.shape, dtype=np.int64), int(r),
                                      source=oracle.source)
                 rec = compute_metrics(e, oracle, k=k_metric, seed=seed, config=tag)
-                rec.source = "stub" if stub else rec.source
+                rec.source = "stub" if base_stub else rec.source
                 records.append(rec)
             continue
         if method not in LOOP_METHODS:
             raise ValueError(f"unknown closed-loop method {method!r}")
         learner = None if method == "naive_fixed" else partial(est[method])
         log = run_loop(memset, oracle, make_retriever(), learner=learner, **loop_kwargs)
-        score_with = est["naive"] if method == "naive_fixed" else est[method]
         for r in checkpoints:
-            e = score_with(log, oracle.query_ids, oracle.memory_ids, upto_round=int(r))
-            e.method = method
-            rec = compute_metrics(e, oracle, k=k_metric, seed=seed, log=log, config=tag)
+            # The learner's estimate after round r (what the loop used for round r+1) ...
+            e = est["naive" if method == "naive_fixed" else method](log, q_ids, m_ids,
+                                                                     upto_round=int(r))
+            # ... and the DEPLOYED policy it produced: the ranking shown in round r+1
+            # before exploration and swaps (D-073). naive_fixed shows the frozen prior.
+            policy = deployed_policy(method, prior, None if method == "naive_fixed" else e,
+                                     ranking, q_ids, m_ids, int(r), source=e.source)
+            rec = compute_metrics(policy, oracle, k=k_metric, seed=seed, log=log, config=tag)
+            post = compute_metrics(e, oracle, k=k_metric, seed=seed, log=log, config=tag)
+            for name in ("ndcg@k", "kendall_tau", "custom:kendall_tau_shown"):
+                if name in post.values:  # the learner's raw estimate, a post-hoc inference
+                    rec.values["custom:estimate_" + name.replace("custom:", "")] = post.values[name]
             rec.round = int(r)
-            stand_in = method in ("naive", "pbm", "lucid", "naive_fixed")  # D-014 stand-ins inside
-            if stub or log.source == "stub" or stand_in:
-                rec.source = "stub"
+            # Provenance from what was actually used (review of #18):
+            stand_in = (method == "lucid"  # oracle-assisted verifier: always a stand-in
+                        or (method in learner_role and _is_stub(learner_role[method])))
+            stub = (base_stub or stand_in or "stub" in {log.source, e.source, policy.source})
+            rec.source = "stub" if stub else "real"
             records.append(rec)
     return records
