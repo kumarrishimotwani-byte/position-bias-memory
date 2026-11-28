@@ -512,3 +512,25 @@ table. Fix any mismatch before this entry is Accepted.
 - Alternatives: keep the error and make every caller filter such slices.
 - Impact: retrieval/exposure.py, loop.py. Earlier configs give the same output.
 - Commit:
+
+### D-035: Step 9 integration of retrieval with the components on main
+- Date: 2026-11-28
+- By: Member 3 and agent (step 9)
+- Status: Proposed
+- Context: Members 1 and 4 have real components on main; Member 2's memories,
+  oracle and prediction error do not.
+- Decision:
+  - experiments/rq2/components.yaml names what retrieval runs with: the real
+    episodes, task scorer, metrics and Cascade learner, Member 3's retriever,
+    loop, learners and panel, and stubs for the rest. The shared components
+    file is unchanged.
+  - The tokenizer is checked on real episodes with windows cut by Member 3
+    (window 4, stride 2; every 5th episode supplies queries). These are not
+    Member 2's memories and have no embeddings.
+  - The loop is scored with Member 4's metrics twice per method: the ranking
+    it would show next, and the learner's estimates alone.
+  - Also removed from REVIEWS.md a placeholder row that the merge of PR #20
+    had brought back.
+- Alternatives: waiting for Member 2; changing experiments/components.yaml.
+- Impact: experiments/rq2/, retrieval/integration_report.py. No contract change.
+- Commit:
