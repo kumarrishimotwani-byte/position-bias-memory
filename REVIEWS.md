@@ -25,6 +25,14 @@ One row per review at a checkpoint step. Ring: Member 1 reviewed by 2,
 | 2026-11-28 | Member 3, step 5 (feedback loop) | Member 4 | `fce1b97` | Approved | Feedback log validates; no clicks on unexamined rows (PBM and Cascade, with learner and grader); PBM examination matches gamma. Open question for D-026: the shrunk-mean rule makes ranks 2-10 churn. [GitHub review](https://github.com/kumarrishimotwani-byte/position-bias-memory/pull/13#pullrequestreview-6097602284) |
 | 2026-11-28 | Member 3, step 7 (naive and PBM learners) | Member 4 | `0e64044` | Approved | Lecture example gives 0.500; naive and true-gamma PBM equal Member 4's reference learners exactly; swap-based gamma within 0.015 for eta 0.5, 1, 2, also under lenient grading. Asked to log the `evidence` attribute. [GitHub review](https://github.com/kumarrishimotwani-byte/position-bias-memory/pull/19#pullrequestreview-6097881415) |
 
+| 2026-11-28 | Member 4, step 6 (runner) | Member 1 | `b547072` | Changes requested | Align policy-score ties with the retrieval loop. [GitHub review](https://github.com/kumarrishimotwani-byte/position-bias-memory/pull/7#pullrequestreview-6098460875) |
+| 2026-11-28 | Member 4, steps 7–8 (metrics panel and methods) | Member 1 | `8c52a22` | Approved | Updated methods match the bounded grader. [GitHub review](https://github.com/kumarrishimotwani-byte/position-bias-memory/pull/8#pullrequestreview-6098470462) |
+| 2026-11-28 | Member 4, step 9 (closed-loop RQ4) | Member 1 | `6a1b704` | Changes requested | Align policy-score ties and update the oracle limitations. [GitHub review](https://github.com/kumarrishimotwani-byte/position-bias-memory/pull/18#pullrequestreview-6098472270) |
+| 2026-11-29 | Member 4, step 6 (runner) | Member 1 | `13d0796` | Approved | Equal scores use ascending memory ID in both the loop and scorer. [GitHub review](https://github.com/kumarrishimotwani-byte/position-bias-memory/pull/7#pullrequestreview-6103801825) |
+| 2026-11-29 | Member 4, steps 7–8 (metrics panel and methods) | Member 1 | `18af27c` | Approved | Verified the panel tests and the bounded familiarity formula. [GitHub review](https://github.com/kumarrishimotwani-byte/position-bias-memory/pull/8#pullrequestreview-6103809904) |
+| 2026-11-29 | Member 4, step 10 (RQ4 replay) | Member 1 | `85fca02` | Approved | Synthetic replay metrics and damage CSVs reproduced exactly. [GitHub review](https://github.com/kumarrishimotwani-byte/position-bias-memory/pull/9#pullrequestreview-6103814214) |
+| 2026-11-29 | Member 4, step 9 (closed-loop RQ4) | Member 1 | `bd33872` | Approved | Synthetic ranking and damage outputs reproduced. Zipf exponent differences were below 2e-15. [GitHub review](https://github.com/kumarrishimotwani-byte/position-bias-memory/pull/18#pullrequestreview-6103818505) |
+
 ## Merge commits
 
 Merge SHAs are listed separately from the reviewed commits above.
@@ -36,6 +44,10 @@ Merge SHAs are listed separately from the reviewed commits above.
 | #11 | Member 3, step 2 | `15bdc93` |
 | #13 | Member 3, step 5 | `7b6b091` |
 | #19 | Member 3, step 7 | `859f949` |
+| #7 | Member 4, step 6 | `0cf5e68` |
+| #8 | Member 4, steps 7–8 | `161142b` |
+| #9 | Member 4, step 10 | `1bef068` |
+| #18 | Member 4, step 9 | `6ef2171` |
 
 Prem [confirmed the original off-GitHub approval before merging #1](https://github.com/kumarrishimotwani-byte/position-bias-memory/pull/1#issuecomment-7239413279).
 The [18:35 IST GitHub review](https://github.com/kumarrishimotwani-byte/position-bias-memory/pull/1#pullrequestreview-6097910568)
