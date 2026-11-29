@@ -36,3 +36,9 @@ Merge SHAs are listed separately from the reviewed commits above.
 | #11 | Member 3, step 2 | `15bdc93` |
 | #13 | Member 3, step 5 | `7b6b091` |
 | #19 | Member 3, step 7 | `859f949` |
+
+Prem [confirmed the original off-GitHub approval before merging #1](https://github.com/kumarrishimotwani-byte/position-bias-memory/pull/1#issuecomment-7239413279).
+The [18:35 IST GitHub review](https://github.com/kumarrishimotwani-byte/position-bias-memory/pull/1#pullrequestreview-6097910568)
+records Member 1's approval of head `2bdf37e`. D-006 remains Proposed.
+The team's contract sign-off and the field-by-field Task Tracker comparison
+are separate from the Member 1 checkpoint approval.
