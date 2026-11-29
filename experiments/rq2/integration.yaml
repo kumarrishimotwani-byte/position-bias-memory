@@ -13,10 +13,11 @@ episodes:
   query_every: 5       # every 5th episode supplies queries and no memories
 tokenizer: {n_bins: 4, max_categories: 16, num_merges: 100, min_pair_count: 2}
 
-# Part B: the loop scored by Member 4's metrics. Memories and oracle are stubs,
-# so these outputs are a workflow check only.
-seeds: [0, 1, 2, 3, 4]
-memories: {n_memories: 200, n_queries: 20}
+# Part B: the loop on Member 2's memories and oracle, scored by Member 4's
+# metrics. Each seed trains one world model (a few minutes, then cached). This
+# is an integration check, not RQ2: see rq2_real.yaml for that.
+seeds: [7, 8, 9]
+memories: {}           # all memories and queries of each seed
 exposure_models: [pbm, cascade]
 loop: {n_rounds: 50, k: 10, eta: 1.0, swap_prob: 0.1, n0: 2.0,
        rule: mixed, mix: 0.5, weight: 1.0, explore_prob: 0.1, alpha_scale: query, min_best: 0.02}

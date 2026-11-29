@@ -1,0 +1,10 @@
+# RQ2 real run (D-037): Member 2's memories, with the oracle tables and FAR-lite
+# scores saved in experiments/rq2/inputs/. Everything else as components.yaml.
+memories: retrieval.rq2_inputs:memories
+oracle: retrieval.rq2_inputs:oracle
+metrics: evaluation.metrics:compute_metrics
+learner_cascade: evaluation.cascade:cascade_learner
+learner_naive: retrieval.learners:naive_learner
+learner_pbm: retrieval.learners:pbm_learner
+retriever: retrieval.retrievers:CosineRetriever
+feedback: retrieval.loop:run_loop
