@@ -92,6 +92,15 @@ def test_loop_metrics_and_bundle():
     assert set(rec.values) >= {"gini_retrieval", "share_examined", "zipf_exponent"}
 
 
+def test_tau_shown_only_uses_shown_memories():
+    from evaluation.metrics import mean_kendall_tau_shown
+    from contracts import FeedbackLog
+    e, o = _estimate([3.0, 2.0, -9.0, 1.0])  # wrong only on memory 12
+    z = np.zeros(3, dtype=np.int64)
+    log = FeedbackLog(z, z, np.array([1, 2, 3]), np.array([10, 11, 13]), np.ones(3, bool),
+                      np.zeros(3, np.int8), np.zeros(3, bool), source="stub")
+    assert mean_kendall_tau_shown(e, o, log) == pytest.approx(1.0)  # 12 never shown
+
 def test_checkpoint_metrics_ignore_later_rounds():
     """PR #6 review: a round-0 estimate must not be scored on the full log."""
     from contracts import FeedbackLog

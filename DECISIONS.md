@@ -811,3 +811,179 @@ table. Fix any mismatch before this entry is Accepted.
 - Impact: retrieval/rq2.py, paper/member3-rq2.tex and .png,
   experiments/rq2/results/rq2_real.png, notes. No contract change.
 - Commit:
+
+### D-015: Self-grading noise model
+- Date: 2026-11-20
+- By: Member 4 and agent (step 4)
+- Status: Proposed
+- Context: RQ4 needs self-grading bias that can be switched on and off
+  independently of exposure bias.
+- Decision: corrupt clicks only on examined rows. Leniency flips an
+  examined non-click to a click (false "helped"), harshness flips a click
+  to a non-click, and an optional reinforce term raises leniency with
+  log(1 + prior retrievals) of the memory, a grader that trusts familiar
+  memories. Exposure bias stays controlled by the examination model (eta).
+- Alternatives: noise on unexamined rows too (rejected: it breaks the
+  Feedback contract); utility-dependent grader noise.
+- Impact: evaluation/bias_injection.py; RQ4.
+- Commit:
+
+### D-016: LUCID-style verifier baseline
+- Date: 2026-11-20
+- By: Member 4 and agent (step 5)
+- Status: Proposed
+- Context: the proposal lists a verifier-based demotion "in the spirit of
+  LUCID" as a baseline; it needs an independent signal, not clicks.
+- Decision: for each query, verify the n_verify highest-estimated memories
+  with verify(query_id, memory_id) -> bool, and multiply a failed memory's
+  value by `demotion` (default 0). In experiments the verifier is a noisy
+  check of oracle utility > 0; at integration it becomes Member 2's
+  prediction-error test (error without the memory > error with it).
+- Alternatives: verifying a random sample; re-weighting instead of demoting.
+- Observed (stub data): with lenient grading (0.6), the verifier raises
+  NDCG@5 from 0.535 to 0.578 (rank_noise 1.0) and from 0.287 to 0.371
+  (random ranker). It changes nothing when the logging ranker shows only
+  useful memories.
+- Impact: evaluation/verifier.py; RQ2/RQ4 baselines.
+- Commit:
+
+### D-017: Independent random streams in stubs
+- Date: 2026-11-20
+- By: Member 4 and agent
+- Status: Proposed (stubs/ change; needs all four members)
+- Context: stubs seeded with the same `seed` drew identical random numbers,
+  so the feedback stub's ranking noise equalled the oracle stub's utility
+  noise. A "random" ranker then picked exactly the luckiest memories.
+- Decision: each stub salts its generator, default_rng([seed, salt]), with
+  a distinct salt; there is a regression test in tests/test_stubs.py. Stub
+  outputs for a given seed change; real components are unaffected.
+- Impact: stubs/*; Member 1's RQ3 stub check numbers will shift slightly.
+- Commit: on branch m4/step-01-skeleton
+
+### D-018: Experiment runner, plot style and RQ3 adapter
+- Date: 2026-11-20
+- By: Member 4 and agent (step 6)
+- Status: Proposed
+- Context: every RQ must regenerate from a config with fixed seeds, in one
+  figure style, and Member 1's RQ3 sweep needs a backend(case, episodes).
+- Decision:
+  - `python -m evaluation.runner --config experiments/<rq>/<name>.yaml`
+    runs memories -> oracle -> feedback -> optional self-grading ->
+    learners -> metrics at checkpoint rounds. It writes
+    `experiments/<rq>/results/[stub_]<name>_metrics.csv` and a figure.
+  - Components come from experiments/components.yaml plus per-config
+    `overrides`; naive and PBM default to the D-014 stand-ins. Output is
+    prefixed `stub_` and the figure title says STUB whenever a stub is used.
+  - Plots use one fixed colour, marker and line style per method, validated
+    for colour-vision deficiency. Every line gets a direct end label and a
+    marker, since two colours are low contrast; there are never dual axes.
+  - `evaluation.rq3_adapter:rq3_backend` implements Member 1's backend
+    contract and labels its records "stub" while any role is a stub, so
+    Member 1's sweep refuses it for a real run.
+- Alternatives: notebook-only experiments (not reproducible); Hydra configs
+  (extra dependency).
+- Impact: evaluation/runner.py, plots.py, rq3_adapter.py; experiments/rq4/;
+  Member 1 RQ3 integration.
+
+### D-070: Bounded familiarity term in the self-grading injector
+- Date: 2026-11-28
+- By: Member 4 and agent
+- Status: Proposed
+- Context: the reinforced grader of D-015 used
+  p = leniency * (1 + reinforce * log(1 + prior retrievals)). The count grows
+  with the log, so by round 5 of a 60-round run 99.5% of examined memories
+  were graded helpful (100% by the end). The "reinforced" RQ4 conditions
+  therefore measured "everything examined is helpful", not a grader that
+  favours familiar memories. (Renumbered from D-029: Members 1-3 use
+  D-021 to D-058, so Member 4 uses D-07x from here on.)
+- Decision: p = leniency * (1 + reinforce * f), with f = prior retrievals of
+  the memory / (1 + prior retrievals of the most-retrieved memory so far), so
+  p <= leniency * (1 + reinforce) for any log length. There is a regression
+  test on a 400-round log. RQ4 results that used the old form are withdrawn
+  and rerun.
+- Alternatives: a fixed cap on p (still saturates at the cap, with no
+  relative effect); normalising by round number.
+- Impact: evaluation/bias_injection.py; D-015; all reinforced RQ4 conditions.
+
+### D-073: Score the deployed policy; RQ3 adapter closed-loop path
+- Date: 2026-11-28
+- By: Member 4 and agent
+- Status: Proposed
+- Context: Member 1's reviews of #7 and #18. The RQ3 adapter called the
+  feedback role with the oracle only, so it could not use Member 3's
+  run_loop (memset, oracle, retriever, learner), and both the adapter and the
+  closed-loop runner scored the learner's raw estimate, while the loop shows
+  ranking_scores(prior, estimate, rule, ...). That compared post-hoc
+  inferences, not the deployed adaptive and frozen rankings.
+- Decision: evaluation/policy.py defines the deployed policy at a checkpoint
+  as ranking_scores(prior, estimate, rule, n0, weight, mix) on the memory
+  set's grid: the ordering shown next, before exploration and swaps. The
+  RQ3 adapter takes a closed-loop path when the component file has a `loop`
+  role: it passes the configured retriever, naive learner and optional
+  `loop_settings` to run_loop (unknown keys are an error) and scores the
+  deployed policy after the last round. Without a `loop` role it keeps the
+  fixed-log replay path, which is always labelled stub. Provenance comes
+  from the roles and every returned object.
+  The deployed policy is returned as Member 3's PolicyEstimate, so equal
+  scores rank by ascending memory ID exactly as run_loop shows them
+  (Member 1's review of #7; regression test evaluation/test_policy.py).
+- Alternatives: labelling the raw estimate as post-hoc (kept only for the
+  replay path).
+- Impact: evaluation/policy.py, evaluation/rq3_adapter.py; Member 1's RQ3
+  sweep; the closed-loop runner (#18).
+- Commit:
+
+### D-019: RQ4 design additions after the stub workflow check
+- Date: 2026-11-20
+- By: Member 4 and agent (step 10)
+- Status: Proposed
+- Context: the first 2 x 2 stub run showed that uniform leniency is
+  order-preserving (CTR -> l + (1-l) rel), so it barely changes rankings, and
+  that Kendall tau over all memories is dominated by ties among never-shown
+  memories.
+- Decision: keep the 2 x 2 design and add two conditions with a
+  familiarity-reinforced grader (reinforce = 1.0, D-015). Report all six.
+  Add `custom:kendall_tau_shown` (tau over the memories shown for each
+  query) next to the all-memory tau. Nothing was removed or re-tuned.
+- Alternatives: change leniency until self-grading "matters" (rejected:
+  tuning toward a result).
+- Impact: experiments/rq4/stub.yaml, evaluation/metrics.py, evaluation/rq4.py.
+- Commit:
+
+### D-071: Closed-loop RQ4 on Member 3's feedback loop
+- Date: 2026-11-28
+- By: Member 4 and agent (step 9)
+- Status: Proposed
+- Context: the replay RQ4 corrupted grades after the log was built, so
+  corrupted clicks never changed later rankings (review of #9).
+- Decision: a `loop:` section in an experiment config makes the runner
+  closed-loop (evaluation/closed_loop.py). Each method (naive, pbm, cascade,
+  lucid) is the learner inside `retrieval.loop:run_loop`, with
+  `inject_self_grading` as the per-round `grade`. The same seed is used, so
+  methods share randomness. `naive_fixed` (the loop with no learner) isolates
+  the effect of the loop, and `oracle` is the ranking ceiling. Checkpoint
+  estimates use the log up to that round, matching what the loop used to rank
+  the next round. Memory and oracle stay on stubs until Member 2's step 8 is
+  fixed; PBM keeps the true gamma and the verifier stays oracle-based.
+- Alternatives: wrapping the stub feedback in a loop of my own (rejected:
+  it would duplicate Member 3's step 5).
+- Impact: evaluation/closed_loop.py, runner.py, plots.py;
+  experiments/rq4/stub_closed_loop.yaml; depends on PR #13.
+- Commit:
+
+### D-072: Closed-loop RQ4 pins every run_loop setting in its config
+- Date: 2026-11-28
+- By: Member 4 and agent
+- Status: Proposed
+- Context: Member 3 changed run_loop's defaults on main (rule mixed,
+  explore_prob 0.1, alpha_scale query). The closed-loop RQ4 relied on the
+  defaults, so its numbers would have changed silently.
+- Decision: evaluation/closed_loop.py passes every key of the config's
+  `loop:` section (except `run` and `retriever`) to run_loop, and rejects
+  keys run_loop does not accept. experiments/rq4/stub_closed_loop.yaml pins
+  rule: blend, explore_prob: 0.0, alpha_scale: table and n0: 2.0; with them
+  the committed results reproduce byte for byte on the new loop. Running
+  RQ4 under the new rules is a separate config, not a silent default change.
+- Alternatives: following run_loop's defaults (results would drift with
+  every upstream change).
+- Impact: evaluation/closed_loop.py; experiments/rq4/*closed_loop.yaml.

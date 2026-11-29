@@ -1,0 +1,12 @@
+# Small, fast run behind the live metrics panel (evaluation/panel.py).
+# Stub components -> the panel is titled [STUB DATA]. Not a result.
+name: panel
+rq: rq4
+seeds: [0]
+memories: {n_memories: 120, n_queries: 12}
+feedback: {n_rounds: 48, k: 8, exposure_model: pbm, eta: 1.0, rank_noise: 1.0, swap_prob: 0.1}
+checkpoints: [0, 1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 18, 21, 24, 28, 32, 36, 40, 44, 47]
+metrics_k: 5
+methods: [naive]
+conditions:
+  default: {}
