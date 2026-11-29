@@ -33,7 +33,33 @@ The BPE, BM25 and click-prediction entries match the ACL Anthology, publisher an
 
 ## Still open
 - Team: final paper in the real template, cut to 4 pages; poster layout; joint rehearsal.
-- Mine: shorten my sections (postponed by choice); run on free Colab.
+- Mine: shorten my sections (postponed by choice).
+
+## Colab run
+`retrieval/member3_colab.ipynb` clones the repository and runs my code (upload it
+to Colab, or open it from GitHub; then Runtime, Run all). Run on 2026-11-29 on
+`main` at `6ef2171`: Python 3.13.18, Linux, 2 CPUs, numpy 2.4.6, torch
+2.14.1+cpu. **13 of 13 checks passed.**
+
+| Check | Seconds |
+|---|---|
+| clone, install requirements | 2, 2 |
+| tests | 89 |
+| generate episodes | under 1 |
+| step 1 tokenizer, step 2 retrievers, step 3 PageRank | 2, 6, 6 |
+| steps 4-5 loop | 1 |
+| learners: blend, additive, mixed | 14, 14, 13 |
+| step 9 integration | 670 |
+| RQ2 input checksums | under 1 |
+
+- Steps 1-7 use stubs: they show the code runs, and are not results.
+- **Not run on Colab:** the full RQ2 rerun and the rebuild of a seed's inputs (both
+  optional, off by default), and the 3D demo.
+- The run used `main`, so it does not cover the `run_session` change in
+  `retrieval/loop.py` from this step.
+- On the Windows laptop the full RQ2 rerun from the notebook (4 workers, about 11
+  minutes) matched every committed mean and verdict. With one worker per CPU (16)
+  it ran out of memory, so the notebook uses at most 4.
 
 ## 3D demo (added later the same day)
 `poster/demo3d/`: a live 3D demo and a replay; see its README and D-060.
