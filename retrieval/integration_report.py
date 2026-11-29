@@ -5,8 +5,8 @@
 Part A  Member 1's real episodes -> state tokenizer: Zipf and Heaps checks.
         Writes real_<name>_tokenizer.json.
 Part B  Feedback loop with the naive, PBM and Cascade learners, scored by
-        Member 4's metrics. Writes <name>_metrics.csv (Metrics contract),
-        prefixed stub_ because memories and oracle are still stubs.
+        Member 4's metrics. Writes <name>_metrics.csv (Metrics contract), prefixed
+        stub_ if any component used is a stub.
 
 Two rankings are scored for each method after the last round:
     <method>_shown     the ranking the loop would show next (without
@@ -32,7 +32,7 @@ import yaml
 
 from contracts import (EstimatedUtility, Memory, MemorySet, MetricsRecord, Query, load_component,
                        save_records)
-from retrieval.loop import prior_scores, ranking_scores
+from retrieval.loop import PolicyEstimate, prior_scores, ranking_scores
 from retrieval.tokenizer import StateTokenizer
 from retrieval.tokenizer_report import summarise
 from sim.episodes import SimulationConfig
@@ -99,13 +99,14 @@ def loop_records(cfg: dict, roles: dict, config_name: str) -> list[MetricsRecord
                     seed=seed, **loop)
                 prior = prior_scores(retriever, memset)
                 estimate = None if learner is None else learner(log, *ids)
-                scored = {f"{name}_shown": ranking_scores(prior, estimate, **rule)}
+                counts = np.ones(prior.shape, dtype=np.int64)
+                shown = ranking_scores(prior, estimate, **rule)
+                rankings = [PolicyEstimate(f"{name}_shown", *ids, shown, counts,
+                                           source=log.source)]
                 if estimate is not None:
-                    scored[f"{name}_estimate"] = estimate.values
-                for method, values in scored.items():
-                    ranking = EstimatedUtility(method, *ids, values,
-                                               np.ones(values.shape, dtype=np.int64),
-                                               source=log.source)
+                    rankings.append(EstimatedUtility(f"{name}_estimate", *ids, estimate.values,
+                                                     counts, source=log.source))
+                for ranking in rankings:
                     record = metrics(ranking, oracle, k=k, seed=seed, log=log,
                                      config=f"{config_name}:{model}")
                     record.round = int(log.round.max())

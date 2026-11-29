@@ -93,6 +93,19 @@ def ranking_scores(prior: np.ndarray, estimate: EstimatedUtility | None, rule: s
     raise ValueError(f"rule must be one of {RULES}")
 
 
+def _rank_indices(memory_ids: np.ndarray, scores: np.ndarray) -> np.ndarray:
+    """Rank by descending score, then ascending memory ID."""
+    return np.lexsort((memory_ids, -scores))
+
+
+class PolicyEstimate(EstimatedUtility):
+    """Pre-exposure rankings for metrics, with the feedback loop's tie-break."""
+
+    def ranking_for(self, query_id: int, k: int | None = None) -> np.ndarray:
+        qi = int(np.flatnonzero(self.query_ids == query_id)[0])
+        return self.memory_ids[_rank_indices(self.memory_ids, self.values[qi])[:k]]
+
+
 def run_loop(memset: MemorySet, oracle: OracleUtility, retriever: Retriever, *,
              n_rounds: int = 50, k: int = 10, exposure_model: str = "pbm", eta: float = 1.0,
              swap_prob: float = 0.1, n0: float = 2.0, learner: Learner | None = None,
@@ -153,7 +166,7 @@ def run_loop(memset: MemorySet, oracle: OracleUtility, retriever: Retriever, *,
         for qi, qid in enumerate(query_ids):
             # One stream per (round, query): runs with different learners share it.
             rng = np.random.default_rng([seed, STREAM, r, qi])
-            ranked = np.lexsort((memory_ids, -scores[qi]))
+            ranked = _rank_indices(memory_ids, scores[qi])
             order, below = ranked[:n_shown].copy(), ranked[n_shown:]
             extra = np.random.default_rng([seed, EXPLORE_STREAM, r, qi])
             explore, where, which = extra.random(3)
