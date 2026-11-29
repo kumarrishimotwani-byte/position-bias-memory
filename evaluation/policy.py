@@ -10,9 +10,11 @@ of `scores`, is "the deployed policy". Evaluations that claim to compare
 adaptive and frozen rankings must score THIS ordering, not the learner's raw
 estimate (which is a post-hoc inference from the log).
 
-    deployed_policy(...) -> EstimatedUtility whose values are the policy scores
+    deployed_policy(...) -> PolicyEstimate whose values are the policy scores
 
 so every metric in evaluation/metrics.py can be applied to it unchanged.
+PolicyEstimate (Member 3's) ranks equal scores by ascending memory ID, exactly
+as run_loop does, so the scored ordering is the shown ordering even with ties.
 """
 from __future__ import annotations
 
@@ -53,14 +55,17 @@ def deployed_policy(method: str, prior: np.ndarray, estimate: EstimatedUtility |
     """The policy's pre-exposure scores at the end of round `round_`, i.e. the
     ordering shown in round `round_ + 1` before exploration and swaps.
 
+    Returns a retrieval.loop.PolicyEstimate (an EstimatedUtility subclass) so
+    equal scores rank by ascending memory ID, the loop's tie-break.
+
     estimate=None is the frozen policy (the prior alone).
     """
-    from retrieval.loop import ranking_scores
+    from retrieval.loop import PolicyEstimate, ranking_scores
     if estimate is not None and not (np.array_equal(estimate.query_ids, query_ids)
                                      and np.array_equal(estimate.memory_ids, memory_ids)):
         raise ValueError("the estimate must be on the memory set's grid")
     scores = ranking_scores(prior, estimate, **ranking)
     counts = (np.zeros(scores.shape, dtype=np.int64) if estimate is None
               else np.asarray(estimate.counts, dtype=np.int64))
-    return EstimatedUtility(method, np.asarray(query_ids), np.asarray(memory_ids),
-                            np.asarray(scores, dtype=float), counts, int(round_), source=source)
+    return PolicyEstimate(method, np.asarray(query_ids), np.asarray(memory_ids),
+                          np.asarray(scores, dtype=float), counts, int(round_), source=source)
