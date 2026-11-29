@@ -681,3 +681,112 @@ table. Fix any mismatch before this entry is Accepted.
 - Alternatives: Use different terrains for each illustrated regime.
 - Impact: Member 1 poster visual and simulator methods handoff.
 - Commit: Recorded in Git by the D-011 commit message.
+
+### D-036: RQ2 design, fixed before the first run (stub rehearsal)
+- Date: 2026-11-28
+- By: Member 3 and agent (step 10 rehearsal)
+- Status: Proposed
+- Context: RQ2 asks whether PBM and Cascade corrections recover true memory
+  utility from biased feedback. The comparison is rehearsed on stubs so that
+  its rules are set before any real result exists. Stub results for seeds 0-4
+  had already been seen (D-035): only the correction matching the exposure
+  model beat no learning.
+- Decision:
+  - Methods: no learning, naive, PBM with gamma from swaps, Cascade, PBM with
+    the true gamma (diagnostic, PBM exposure only), oracle (reference). A slot
+    for FAR-lite stays empty until its retriever is on main.
+  - Two comparisons: "own loop" (each learner drives its loop; the ranking it
+    would show after the last round is scored) and "same log" (every learner
+    estimates from the one log of the no-learning run; estimates alone scored).
+  - Conditions: exposure PBM (eta 1), Cascade, and no position bias (PBM, eta
+    0); starting retriever cosine and BM25; ranking rule mixed and blend.
+  - Seeds 100-119, 50 rounds, k = 10, exploration 0.1, per-query
+    attractiveness with min_best 0.02; other settings as D-030 and D-032.
+  - Main measure: NDCG@5, own loop, mixed rule. A method "helps" in a cell if
+    the mean paired difference from naive is above 0 and its two-sided 95%
+    t interval excludes 0; "hurts" if the interval lies below 0; otherwise
+    "unclear". No correction for the number of cells, which is reported.
+  - Secondary: Kendall tau, the same-log comparison, share examined, Gini.
+  - Control: with no position bias, PBM given the true gamma equals naive on
+    the same log; the run fails if it does not.
+  - Every condition is reported.
+- Alternatives: a single exposure model and prior; reporting only the matched
+  corrections; bootstrap intervals.
+- Limitations known in advance: in the own loop PBM weighs the prior more than
+  naive does, because its evidence is a sum of gamma; the pairing is by seed.
+- Impact: retrieval/rq2.py, experiments/rq2/rq2_stub.yaml. Uses Member 4's
+  metrics and Cascade learner. No contract change.
+- Observed (stub data): PBM helps in all four biased cells of the own loop
+  under both rules; Cascade helps in all four cells with Cascade exposure.
+  The same-log comparison disagrees in some of these cells, so part of the
+  own-loop advantage comes from the loop. The control passed. See
+  notes/m3/step-10.md.
+- Commit:
+
+### D-037: RQ2 real run, design fixed before any method is scored
+- Date: 2026-11-28
+- By: Member 3 and agent (step 10)
+- Status: Proposed (approved by Member 3 on 2026-11-28 before the run; Member
+  2 agreed in a comment on PR #28, without retracting D-058)
+- Context: Member 2's memories, oracle and FAR-lite are on main. A fit check,
+  which scored no method, found: the saved seed-7 table matches the memory
+  ids, but a rebuild on Member 3's machine correlates with it at only 0.49 per
+  query (rank). FAR-lite trains on utilities from the locally rebuilt model, so
+  judging it by the saved table would compare it with a different model. One
+  saved table also covers only one trained world model (D-059).
+- Decision:
+  - For data seeds 10 to 19 (not used in D-056's model choice), build on one
+    machine the world model, oracle table and FAR-lite scores, with
+    experiments/rq1/worldmodel_chosen.yaml, and save the tables and scores
+    with SHA-256 checksums. The comparison reads only these files.
+  - Three loop seeds (0, 1, 2) per data seed, averaged first. The data seed is
+    the unit: paired differences from naive over 10 data seeds, two-sided 95%
+    t interval, and the D-036 verdict rule.
+  - Every other setting as D-036: the same methods, plus FAR-lite as a fixed
+    ranking; exposure PBM, Cascade and no bias; priors cosine and BM25; mixed
+    rule (main) and blend; 50 rounds, k = 10, exploration 0.1, per-query
+    attractiveness with min_best 0.02; NDCG@5 main measure.
+  - All memories and queries of each seed as built; no subsampling.
+    (Corrected before the run: the counts differ by seed, 120 to 163 memories
+    and 145 to 169 queries. An earlier draft gave seed 7's 141 and 170.)
+    Queries that can be clicked range from 11 (seed 14) to 136 (seed 13). The
+    saved files passed their checksums, and a rebuild of seed 10 was identical.
+  - Added secondary measure: NDCG@5 over only the queries that can be clicked
+    (best utility above 0.02).
+  - Every condition is reported, including unfavourable ones. Nothing is
+    changed after results are seen; a rerun is allowed only for a bug, logged
+    here.
+- Alternatives: the single saved seed-7 table with 20 loop seeds (one world
+  model; unfair to FAR-lite); waiting for Member 2 to publish tables and
+  scores for several seeds.
+- Limitations known in advance: the world model barely separates regimes
+  (D-058); on seed 7, 138 queries count in NDCG but only 82 can be clicked;
+  numbers depend on the machine that built the tables, though the run is
+  repeatable from the saved files.
+- Impact: retrieval/rq2.py, experiments/rq2/. No contract change.
+- Observed (after the run; main measure, mixed rule): PBM helps in both PBM
+  exposure cells and one of two Cascade cells; Cascade helps in both Cascade
+  cells and hurts in both PBM cells; neither helps without bias; FAR-lite is
+  below naive in all six. Gains are small (at most about 6% of the gap to the
+  oracle) and Kendall tau stays near zero. See notes/m3/step-10.md.
+- Commit:
+
+### D-039: RQ2 write-up changes after the review of PR #28
+- Date: 2026-11-29
+- By: Member 3 and agent (step 10)
+- Status: Proposed
+- Context: the review asked for the figure to appear in the paper, for a
+  readable scale, for a sentence on PBM with estimated against true gamma, and
+  for two loose statements in the step note to be tightened.
+- Decision:
+  - Presentation only: the figures are redrawn from the saved summary
+    (--replot), with corrections and baselines in separate panels on shared
+    scales. No result file, input, setting or verdict rule changes.
+  - The paper section includes the corrections figure.
+  - One comparison not in D-037 is reported and labelled as added afterwards:
+    estimated minus true gamma in the PBM exposure, cosine, mixed cell.
+- Alternatives: one shared scale for all methods (the corrections become
+  unreadable).
+- Impact: retrieval/rq2.py, paper/member3-rq2.tex and .png,
+  experiments/rq2/results/rq2_real.png, notes. No contract change.
+- Commit:
