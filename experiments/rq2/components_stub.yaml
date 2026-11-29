@@ -1,0 +1,21 @@
+# Member 2's roles as STUBS, for the RQ2 rehearsal and for quick tests (D-038).
+# These need neither torch nor the episode file.
+#
+# REAL (on main)
+episodes: sim.episodes:generate_episodes                 # Member 1
+task_scorer: sim.scorer:score                            # Member 1
+metrics: evaluation.metrics:compute_metrics              # Member 4
+learner_cascade: evaluation.cascade:cascade_learner      # Member 4
+learner_naive: retrieval.learners:naive_learner          # Member 3
+learner_pbm: retrieval.learners:pbm_learner              # Member 3
+retriever: retrieval.retrievers:CosineRetriever          # Member 3
+feedback: retrieval.loop:run_loop                        # Member 3; takes the memory set,
+                                                         # oracle and retriever
+panel_ranking: retrieval.panel:render                    # Member 3
+#
+# STILL STUBS (waiting to reach main)
+memories: stubs.synthetic_memories:make_synthetic_memories   # Member 2
+oracle: stubs.synthetic_oracle:make_synthetic_oracle         # Member 2
+prediction_error: stubs.prediction_error:prediction_error    # Member 2
+panel_prediction: stubs.panel_prediction:render              # Member 2
+panel_metrics: stubs.panel_metrics:render                    # Member 4
