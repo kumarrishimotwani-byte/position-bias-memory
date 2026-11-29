@@ -142,10 +142,12 @@ It also needs:
 3. **An independent verifier (Member 2)**: `verify(query_id, memory_id)`
    built from the world model's prediction error with and without the
    memory, replacing `oracle_verifier`.
-4. **Real memories and oracle (Member 2).** Member 2's step 8 notes say the
-   real oracle table is not ready to use yet: results differ between
-   machines, and regimes barely change usefulness. The loop is already real
-   (Member 3).
+4. **Real memories and oracle (Member 2).** The checksummed fixed-corpus
+   oracle table is on main (`experiments/rq1/results/oracle_utility.npz`,
+   D-058), with stated limits: it does not reproduce exactly across machines,
+   and regimes barely change usefulness. It is a ground truth for scoring,
+   not an independent LUCID verifier (item 3 is still needed). The loop is
+   already real (Member 3).
 
 Then copy `stub_closed_loop.yaml` to `real.yaml` and rerun. Outputs and damage rows are
 labelled `real` only when every record behind them is real.
