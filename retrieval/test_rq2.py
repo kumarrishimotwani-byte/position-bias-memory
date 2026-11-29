@@ -6,7 +6,8 @@ from contracts import OracleUtility, load_component, load_records
 from retrieval import integration_report, rq2
 from retrieval.loop import run_loop
 from retrieval.retrievers import CosineRetriever
-from retrieval.rq2 import average_loop_seeds, paired_summary, report, run, t_critical
+from retrieval.rq2 import (average_loop_seeds, paired_summary, replot, report, run,
+                           t_critical)
 from stubs.synthetic_memories import make_synthetic_memories
 
 CONFIG = "experiments/rq2/rq2_stub.yaml"
@@ -148,3 +149,13 @@ def test_workers_do_not_change_the_numbers(tmp_path):
     for a, b in zip(one[:2], two[:2]):
         with open(a, "rb") as x, open(b, "rb") as y:
             assert x.read() == y.read()
+
+
+def test_figures_can_be_redrawn_from_the_saved_summary(tmp_path):
+    config = small_config(tmp_path, exposure={"pbm": {"exposure_model": "pbm", "eta": 1.0}})
+    run(config, str(tmp_path / "out"))
+    summary = tmp_path / "out" / "stub_rq2_summary.csv"
+    before = summary.read_bytes()
+    paths = replot(config, str(tmp_path / "out"), str(tmp_path / "paper.png"))
+    assert len(paths) == 2 and all((tmp_path / p).stat().st_size > 0 for p in paths)
+    assert summary.read_bytes() == before  # drawing changes no numbers
