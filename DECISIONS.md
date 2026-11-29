@@ -811,3 +811,31 @@ table. Fix any mismatch before this entry is Accepted.
 - Impact: retrieval/rq2.py, paper/member3-rq2.tex and .png,
   experiments/rq2/results/rq2_real.png, notes. No contract change.
 - Commit:
+
+### D-060: Live and replay 3D demo; one ranking session shared with the loop
+- Date: 2026-11-29
+- By: Member 3 and agent (step 11)
+- Status: Proposed
+- Context: the presentation needs a 3D simulation demo that runs live, possibly
+  on another computer. The team replay (demo/) is a 2D recording. D-021 to
+  D-039 are used and D-040 to D-059 belong to others, so Member 3 continues
+  at D-060.
+- Decision:
+  - poster/demo3d/: a local Python server computes each step with the project
+    code and a three.js page draws it; a recorded replay is the backup; a zip
+    carries both to another computer.
+  - retrieval/loop.py: the body that shows one query once is now run_session(),
+    used by run_loop and the live demo. Behaviour is unchanged: 288 stub-data
+    logs over exposure models, rules, swap, exploration, learner and k settings
+    are byte-identical before and after.
+  - Live learners keep one estimate per (cell, move, weather) and memory, with
+    the settings of experiments/rq2/learners_mixed.yaml.
+  - Both demos show naive, PBM and Member 4's Cascade learner, and the saved
+    RQ2 table. Arrow keys steer relative to the rover (down reverses).
+  - Demo numbers are for illustration and are not experimental results.
+  - three.js 0.149.0 (MIT) is downloaded to data/, not committed.
+- Alternatives: Gazebo or Unity (physics the project does not model, far more
+  work); porting the loop to JavaScript (a second implementation to keep
+  correct); extending Member 1's demo/ (not Member 3's folder).
+- Impact: poster/demo3d/, retrieval/loop.py. No contract change.
+- Commit:
