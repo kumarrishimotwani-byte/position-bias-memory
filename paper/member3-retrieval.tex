@@ -25,7 +25,7 @@ and $0$ otherwise, where $u$ is the oracle utility and $\tau$ a usefulness thres
 \begin{equation}
   s=(1-\lambda)\,\frac{\hat\alpha\,n+n_0\,p}{n+n_0}+\lambda\,(p+w\,\hat\alpha),
 \end{equation}
-with $\hat\alpha=n=0$ for a memory never shown, $\lambda{=}0.5$, $n_0{=}2$ and $w{=}1$. The first term lets an unclicked memory fall and the second rewards credited ones. With probability $0.1$ one random rank is given to a random memory from below the top $k$, so that every memory can receive feedback; independently, with probability $0.1$, two ranks are then swapped.
+with $\hat\alpha=n=0$ for a memory never shown, $\lambda{=}0.5$, $n_0{=}2$ and $w{=}1$. The first term lets an unclicked memory fall and the second rewards credited ones. We call this the \emph{mixed} rule, and the first term alone ($\lambda{=}0$) the \emph{blend} rule: RQ2 reports both, and RQ1 uses the blend rule without exploration. Experiments set $\tau{=}0.02$. With probability $0.1$ one random rank is given to a random memory from below the top $k$, so that every memory can receive feedback; independently, with probability $0.1$, two ranks are then swapped.
 
 \paragraph{Naive and corrected estimates.} Over the impressions $i$ of memory $m$ for query $q$, with click $c_i$ at rank $r_i$, the naive estimate is the click-through rate $\hat\alpha=\sum_i c_i/\sum_i 1$, with $n=\sum_i 1$. It counts an unexamined memory as an unhelpful one. The PBM correction divides by the expected number of examinations,
 \begin{equation}

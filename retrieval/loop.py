@@ -106,6 +106,32 @@ class PolicyEstimate(EstimatedUtility):
         return self.memory_ids[_rank_indices(self.memory_ids, self.values[qi])[:k]]
 
 
+def run_session(ranked: np.ndarray, alpha: np.ndarray, k: int, rng: np.random.Generator,
+                extra: np.random.Generator, *, explore_prob: float, swap_prob: float,
+                exposure_model: str, eta: float):
+    """One query shown once: steps 2 and 3 of the loop (also used by the live demo).
+
+    ranked holds memory columns, best first; alpha their click probability by
+    column. rng drives the swap and the clicks, extra only the exploration.
+    Returns (columns shown by rank, swapped flags, examined, click).
+    """
+    n_shown = min(k, len(ranked))
+    order, below = ranked[:n_shown].copy(), ranked[n_shown:]
+    explore, where, which = extra.random(3)
+    if len(below) and explore < explore_prob:
+        order[int(where * n_shown)] = below[int(which * len(below))]
+    swapped = np.zeros(n_shown, dtype=bool)
+    do_swap, pair = rng.random(), rng.random(2)  # always drawn
+    if n_shown >= 2 and do_swap < swap_prob:
+        a = int(pair[0] * n_shown)
+        b = int(pair[1] * (n_shown - 1))
+        b += b >= a  # any rank other than a
+        order[[a, b]] = order[[b, a]]
+        swapped[[a, b]] = True
+    examined, click = simulate_session(alpha[order], exposure_model, rng, eta)
+    return order, swapped, examined, click
+
+
 def run_loop(memset: MemorySet, oracle: OracleUtility, retriever: Retriever, *,
              n_rounds: int = 50, k: int = 10, exposure_model: str = "pbm", eta: float = 1.0,
              swap_prob: float = 0.1, n0: float = 2.0, learner: Learner | None = None,
@@ -152,7 +178,6 @@ def run_loop(memset: MemorySet, oracle: OracleUtility, retriever: Retriever, *,
     stub = ("stub" in (memset.source, oracle.source)
             or type(retriever).__module__.startswith("stubs."))
 
-    n_shown = min(k, len(memory_ids))
     rows = {c: np.empty(0, dtype=DTYPES[c]) for c in COLUMNS}
     estimate = None
 
@@ -166,21 +191,12 @@ def run_loop(memset: MemorySet, oracle: OracleUtility, retriever: Retriever, *,
         for qi, qid in enumerate(query_ids):
             # One stream per (round, query): runs with different learners share it.
             rng = np.random.default_rng([seed, STREAM, r, qi])
-            ranked = _rank_indices(memory_ids, scores[qi])
-            order, below = ranked[:n_shown].copy(), ranked[n_shown:]
             extra = np.random.default_rng([seed, EXPLORE_STREAM, r, qi])
-            explore, where, which = extra.random(3)
-            if len(below) and explore < explore_prob:
-                order[int(where * n_shown)] = below[int(which * len(below))]
-            swapped = np.zeros(n_shown, dtype=bool)
-            do_swap, pair = rng.random(), rng.random(2)  # always drawn
-            if n_shown >= 2 and do_swap < swap_prob:
-                a = int(pair[0] * n_shown)
-                b = int(pair[1] * (n_shown - 1))
-                b += b >= a  # any rank other than a
-                order[[a, b]] = order[[b, a]]
-                swapped[[a, b]] = True
-            examined, click = simulate_session(alpha[qi, order], exposure_model, rng, eta)
+            order, swapped, examined, click = run_session(
+                _rank_indices(memory_ids, scores[qi]), alpha[qi], k, rng, extra,
+                explore_prob=explore_prob, swap_prob=swap_prob,
+                exposure_model=exposure_model, eta=eta)
+            n_shown = len(order)
             new["round"].append(np.full(n_shown, r))
             new["query_id"].append(np.full(n_shown, qid))
             new["rank"].append(np.arange(1, n_shown + 1))

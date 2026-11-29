@@ -13,15 +13,15 @@ Inside the team's Methods section:
   `joachims2017unbiased`, `ovaisi2020selection`.
 - Cite keys from `member3.bib`: `sennrich2016neural`,
   `robertson2009probabilistic`, `richardson2007predicting`. Add `member3` to the
-  bibliography list. These three entries were written from memory: check them
-  against the publishers' pages before submission.
+  bibliography list. Authors, venue, year and page ranges were checked on
+  2026-11-29 against the ACL Anthology, the publisher and DBLP listings.
 
 ## Before submission
 
 | Item | Status |
 |---|---|
-| Ranking rule (D-032): mixed score, 10% exploration | Not yet agreed by Members 2 and 4 |
-| Usefulness threshold τ (D-033) | 0.02 in `learners_mixed.yaml`; code default 0; Member 2 not yet agreed |
+| Ranking rules | The method section names "mixed" and "blend"; RQ1 uses blend, RQ2 reports both |
+| Usefulness threshold τ (D-033) | 0.02 in RQ1 and RQ2 (stated in the section); code default 0 |
 | Symbol `u(q,m)` | Matches the Member 2 and Member 4 sections |
 | Naive / PBM / γ estimator descriptions | Match `retrieval/learners.py` |
 | Results | RQ2 is in `member3-rq2.tex` (D-037); Member 2 agreed to the saved inputs (comment on PR #28); awaiting the recorded review |
