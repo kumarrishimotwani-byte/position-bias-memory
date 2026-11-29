@@ -242,7 +242,18 @@ STYLES = (("fixed", "no learning", "#6b6a66", "s"), ("pbm", "PBM", "#2a78d6", "o
           ("far_lite", "FAR-lite", "#eda100", "v"))
 
 
-def plot(path: str, rows: list[dict], cfg: dict, stub: bool) -> None:
+CORRECTIONS = ("pbm", "cascade", "pbm_true_gamma")
+BASELINES = ("fixed", "far_lite")
+
+
+def plot(path: str, rows: list[dict], cfg: dict, stub: bool,
+         groups: tuple = (("corrections", CORRECTIONS), ("baselines", BASELINES)),
+         title: bool = True) -> None:
+    """Paired differences from naive: one row of panels per group of methods.
+
+    Panels in a row share their x axis, so priors can be compared by eye, and the
+    small corrections are not squeezed by the much larger baseline differences.
+    """
     import matplotlib
     matplotlib.use("Agg")
     from matplotlib import pyplot as plt
@@ -251,36 +262,72 @@ def plot(path: str, rows: list[dict], cfg: dict, stub: bool) -> None:
     priors, exposures = list(cfg["priors"]), list(cfg["exposure"])
     pick = {(r["exposure"], r["prior"], r["method"]): r for r in rows
             if r["rule"] == rule and r["comparison"] == "own_loop" and r["metric"] == NDCG}
-    fig, axes = plt.subplots(1, len(priors), squeeze=False, sharey=True, layout="constrained",
-                             figsize=(4.6 * len(priors), 1.35 * len(exposures) + 1.6))
-    shown = set()
-    for ax, prior in zip(axes[0], priors):
-        ax.axvline(0, color="#262624", linewidth=0.9)
-        for row, exposure in enumerate(exposures):
-            for slot, (method, label, colour, marker) in enumerate(STYLES):
-                r = pick.get((exposure, prior, method))
-                if r is None:
-                    continue
-                y = row + (slot - 1.5) * 0.17
-                ax.errorbar(r["diff"], y, xerr=[[r["diff"] - r["low"]], [r["high"] - r["diff"]]],
-                            fmt=marker, color=colour, markersize=5, capsize=2, linewidth=1.4,
-                            label=None if method in shown else label)
-                shown.add(method)
-        ax.set_title(f"starting retriever: {prior}", fontsize=10)
-        ax.set_xlabel("NDCG@5 minus naive (95% interval)", fontsize=9)
-        ax.grid(axis="x", color="#e4e3df", linewidth=0.8)
-        ax.set_axisbelow(True)
-        ax.spines[["top", "right", "left"]].set_visible(False)
-        ax.tick_params(left=False, labelsize=8)
-    axes[0][0].set_yticks(range(len(exposures)),
-                          [e.replace("_", " ") + " exposure" for e in exposures])
-    axes[0][0].invert_yaxis()
-    fig.legend(loc="outside lower center", ncol=4, fontsize=8, frameon=False)
-    note = (" [STUB DATA: pipeline rehearsal, not a result]" if stub
-            else "\n" + cfg.get("figure_note", ""))
-    fig.suptitle(f"RQ2, own loop, {rule} rule: right of the line beats naive" + note, fontsize=10)
-    fig.savefig(path, dpi=180)
+    fig, axes = plt.subplots(len(groups), len(priors), squeeze=False, sharex="row", sharey="row",
+                             layout="constrained",
+                             figsize=(3.6 * len(priors), (0.62 * len(exposures) + 0.75) * len(groups)
+                                      + (0.9 if title else 0.35)))
+    shown: dict = {}
+    for line, (group, methods) in zip(axes, groups):
+        styles = [st for st in STYLES if st[0] in methods]
+        for ax, prior in zip(line, priors):
+            ax.axvline(0, color="#262624", linewidth=0.9)
+            for row, exposure in enumerate(exposures):
+                for slot, (method, label, colour, marker) in enumerate(styles):
+                    r = pick.get((exposure, prior, method))
+                    if r is None:
+                        continue
+                    y = row + (slot - (len(styles) - 1) / 2) * 0.22
+                    mark = ax.errorbar(r["diff"], y, fmt=marker, color=colour, markersize=5,
+                                       xerr=[[r["diff"] - r["low"]], [r["high"] - r["diff"]]],
+                                       capsize=2, linewidth=1.4)
+                    shown.setdefault(label, mark)
+            ax.set_title(f"{group}, starting retriever: {prior}", fontsize=8.5)
+            ax.set_xlabel("NDCG@5 minus naive (95% interval)", fontsize=8)
+            ax.grid(axis="x", color="#e4e3df", linewidth=0.8)
+            ax.set_axisbelow(True)
+            ax.spines[["top", "right", "left"]].set_visible(False)
+            ax.tick_params(left=False, labelsize=7.5)
+        line[0].set_yticks(range(len(exposures)),
+                           [e.replace("_", " ") + " exposure" for e in exposures])
+        line[0].set_ylim(len(exposures) - 0.5, -0.5)
+    fig.legend(shown.values(), shown.keys(), loc="outside lower center", ncol=len(shown),
+               fontsize=7.5, frameon=False)
+    if title:
+        note = (" [STUB DATA: pipeline rehearsal, not a result]" if stub
+                else "\n" + cfg.get("figure_note", ""))
+        fig.suptitle(f"RQ2, own loop, {rule} rule: right of the line beats naive" + note,
+                     fontsize=9)
+    fig.savefig(path, dpi=220)
     plt.close(fig)
+
+
+def load_summary(path: str) -> list[dict]:
+    """Summary rows as written by run(), with the plotted columns as numbers."""
+    with open(path, encoding="utf-8", newline="") as f:
+        rows = list(csv.DictReader(f))
+    for r in rows:
+        for key in ("mean", "diff", "low", "high"):
+            r[key] = float(r[key])
+    return rows
+
+
+def replot(config_path: str, out_dir: str | None = None,
+           paper_figure: str | None = None) -> list[str]:
+    """Redraw the figures from a saved summary, without running anything again."""
+    with open(config_path) as f:
+        cfg = yaml.safe_load(f)
+    out_dir = out_dir or cfg["output_dir"]
+    summary = os.path.join(out_dir, cfg["name"] + "_summary.csv")
+    stub = not os.path.exists(summary)
+    if stub:
+        summary = os.path.join(out_dir, "stub_" + cfg["name"] + "_summary.csv")
+    rows = load_summary(summary)
+    paths = [summary.replace("_summary.csv", ".png")]
+    plot(paths[0], rows, cfg, stub)
+    if paper_figure:  # corrections only; the baselines are in the paper's table
+        plot(paper_figure, rows, cfg, stub, groups=(("corrections", CORRECTIONS),), title=False)
+        paths.append(paper_figure)
+    return paths
 
 
 def run(config_path: str, out_dir: str | None = None, progress: bool = False,
@@ -351,7 +398,13 @@ def main() -> None:
     ap.add_argument("--config", required=True)
     ap.add_argument("--out-dir")
     ap.add_argument("--workers", type=int, default=1)
+    ap.add_argument("--replot", action="store_true",
+                    help="redraw the figures from the saved summary; run nothing")
+    ap.add_argument("--paper-figure", help="with --replot, also draw the corrections-only figure")
     args = ap.parse_args()
+    if args.replot:
+        print("\n".join(replot(args.config, args.out_dir, args.paper_figure)))
+        return
     with open(args.config) as f:
         cfg = yaml.safe_load(f)
     rows, controls, paths = run(args.config, args.out_dir, progress=True, workers=args.workers)

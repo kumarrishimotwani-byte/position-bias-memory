@@ -47,14 +47,14 @@ Secondary measures, all reported in `rq2_real_summary.csv`:
 - **Blend rule.** PBM helps in 2 of the 4 biased cells and is unclear in 2. Cascade as under the mixed rule.
 - **Same log.** PBM helps in all 4 biased cells (+0.004 to +0.007 in NDCG@5). Cascade is unclear under Cascade exposure and hurts under PBM exposure and no bias, so its own-loop gain comes from how the loop uses its estimates.
 - **Clickable queries only.** Cascade as above. PBM helps in 5 of 8 biased cells across both rules, hurts in 2 (BM25, blend rule) and is unclear in 1.
-- **Kendall τ** stays below 0.05 for every method in every setting (below 0.02 under the mixed rule in the own loop): none recovers the ordering of the whole memory set.
-- **Exposure.** Nearly every memory is examined at least once under every method. Retrieval Gini is lower with learning (about 0.18 to 0.25) than without (0.28 to 0.30), so this loop does not concentrate exposure.
+- **Kendall τ** stays below 0.05 for every method in every setting. Under the mixed rule in the own loop the click learners are below 0.02 and FAR-lite is at 0.046; under the blend rule the learners reach 0.043. No method recovers the ordering of the whole memory set.
+- **Exposure.** Nearly every memory is examined at least once under every method. Retrieval Gini is lower with learning than without (0.28 to 0.30): about 0.18 to 0.25 under the mixed rule and 0.07 to 0.18 under the blend rule. Neither rule concentrates exposure here.
 - **Control.** With no position bias, PBM with the true γ equalled naive in all 60 runs.
 
 ## What this does and does not show
 
 1. A correction that matches the examination model helps, but little: at most about 6% of the gap between naive and the oracle.
-2. Learning from clicks, even biased ones, beats not learning in every cell (naive minus fixed: +0.07 to +0.22).
+2. Learning from clicks, even biased ones, beats not learning in every cell (naive minus fixed, mixed rule: +0.07 to +0.22).
 3. A mismatched correction can be worse than none: Cascade under PBM exposure loses to naive.
 4. The FAR-lite comparison is **not like for like**. The click learners are scored on the same queries they collected feedback from; FAR-lite has to generalise from separate training queries. It is also a simplified version of FAR.
 5. Clicks are simulated from the same utility used for scoring.
@@ -62,7 +62,16 @@ Secondary measures, all reported in `rq2_real_summary.csv`:
 7. Many cells, no correction for multiple comparisons. One same-log cell without bias shows a tiny nominal "helps" for PBM (+0.0006), which is a reminder of this.
 8. The numbers come from models trained on one Windows machine; the saved inputs make the run repeatable, not the training identical across machines. Not run on Colab.
 
-**Decisions.** D-036, D-037.
+**Review of PR #28 (relayed to Member 3, 2026-11-29).** The reviewer reports 206 tests passing, a full rerun on Linux that reproduced every verdict and every quoted number to three decimals (the PBM learner differs by at most 0.0006, put down to floating-point noise in its γ estimate), and identical CSVs before and after Member 1's tie-break commit `0e04ce8`. Member 3 has not repeated the Linux run. The four small points raised are addressed here (D-039):
+
+1. The paper section now includes its figure.
+2. Corrections and baselines are drawn in separate panels, each pair sharing one scale.
+3. **Estimated against true γ**, PBM exposure, cosine start, mixed rule, own loop. Against naive: estimated +0.0075 [0.0021, 0.0130], true +0.0044 [−0.0012, 0.0101]. A comparison *added after seeing the results*: estimated minus true is +0.0031 [0.0011, 0.0051], ahead on 10 of 10 data seeds. So part of the estimated version's gain there does not come from the right propensities. Why is not tested; one possibility is that a different evidence weight changes how far the ranking stays from the prior (D-036). On the same log the two are close (+0.0071 and +0.0081 against naive).
+4. The τ and Gini statements above now say which rule and method they cover.
+
+Member 2 agreed to D-037 in a comment on PR #28 and asked for the uneven seeds to be said aloud: seed 14 has 11 clickable queries and seed 13 has 136, so one seed may move a paired mean. The secondary measure over clickable queries addresses the unclickable queries, not the unequal weight of seeds.
+
+**Decisions.** D-036, D-037, D-039.
 
 **What the next person needs.** Member 4 (reviewer): the check is that results reproduce from the config and the figure supports the paragraph. Member 2: D-037 departs from the saved seed-7 table and needs your agreement.
 

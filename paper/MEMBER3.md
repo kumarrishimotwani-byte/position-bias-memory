@@ -24,7 +24,7 @@ Inside the team's Methods section:
 | Usefulness threshold τ (D-033) | 0.02 in `learners_mixed.yaml`; code default 0; Member 2 not yet agreed |
 | Symbol `u(q,m)` | Matches the Member 2 and Member 4 sections |
 | Naive / PBM / γ estimator descriptions | Match `retrieval/learners.py` |
-| Results | RQ2 is in `member3-rq2.tex` (D-037); awaiting Member 4's review and Member 2's agreement to the saved inputs |
+| Results | RQ2 is in `member3-rq2.tex` (D-037); Member 2 agreed to the saved inputs (comment on PR #28); awaiting the recorded review |
 | PageRank retriever (step 3) | Left out for space; no research question uses it |
 
 The section also overlaps Member 4's, which states the PBM estimate in one line.
@@ -37,6 +37,7 @@ Keep the definition here and let theirs refer to Section `sec:retrieval`.
 ```
 
 - Packages: add `booktabs`.
-- Figure: `member3-rq2.png`, a copy of
-  `experiments/rq2/results/rq2_real.png`. The text refers to the table; include
-  the figure in the paper or poster where space allows.
+- Figure: the section includes `member3-rq2.png` (corrections only, two-column
+  `figure*`). The poster can use `experiments/rq2/results/rq2_real.png`, which
+  also shows no learning and FAR-lite. Redraw both without rerunning:
+  `python -m retrieval.rq2 --config experiments/rq2/rq2_real.yaml --replot --paper-figure paper/member3-rq2.png`

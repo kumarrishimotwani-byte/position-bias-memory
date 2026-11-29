@@ -726,8 +726,8 @@ table. Fix any mismatch before this entry is Accepted.
 ### D-037: RQ2 real run, design fixed before any method is scored
 - Date: 2026-11-28
 - By: Member 3 and agent (step 10)
-- Status: Proposed (approved by Member 3 on 2026-11-28 before the run; it
-  changes the use of the D-058 table and Member 2 has not yet agreed)
+- Status: Proposed (approved by Member 3 on 2026-11-28 before the run; Member
+  2 agreed in a comment on PR #28, without retracting D-058)
 - Context: Member 2's memories, oracle and FAR-lite are on main. A fit check,
   which scored no method, found: the saved seed-7 table matches the memory
   ids, but a rebuild on Member 3's machine correlates with it at only 0.49 per
@@ -769,4 +769,24 @@ table. Fix any mismatch before this entry is Accepted.
   cells and hurts in both PBM cells; neither helps without bias; FAR-lite is
   below naive in all six. Gains are small (at most about 6% of the gap to the
   oracle) and Kendall tau stays near zero. See notes/m3/step-10.md.
+- Commit:
+
+### D-039: RQ2 write-up changes after the review of PR #28
+- Date: 2026-11-29
+- By: Member 3 and agent (step 10)
+- Status: Proposed
+- Context: the review asked for the figure to appear in the paper, for a
+  readable scale, for a sentence on PBM with estimated against true gamma, and
+  for two loose statements in the step note to be tightened.
+- Decision:
+  - Presentation only: the figures are redrawn from the saved summary
+    (--replot), with corrections and baselines in separate panels on shared
+    scales. No result file, input, setting or verdict rule changes.
+  - The paper section includes the corrections figure.
+  - One comparison not in D-037 is reported and labelled as added afterwards:
+    estimated minus true gamma in the PBM exposure, cosine, mixed cell.
+- Alternatives: one shared scale for all methods (the corrections become
+  unreadable).
+- Impact: retrieval/rq2.py, paper/member3-rq2.tex and .png,
+  experiments/rq2/results/rq2_real.png, notes. No contract change.
 - Commit:
