@@ -21,6 +21,7 @@ METHOD_STYLE = {  # fixed: colour, marker, line style
     "cascade": ("#1baf7a", "^", "-"),
     "lucid":   ("#eda100", "D", "-"),
     "oracle":  (INK2, None, "--"),   # reference line, neutral ink
+    "naive_fixed":   ("#898781", "v", ":"),  # loop with no learner, neutral muted
 }
 METRIC_LABEL = {"ndcg@k": "NDCG@k", "kendall_tau": "Kendall τ", "share_examined": "Share examined",
                 "gini_retrieval": "Gini of retrievals", "zipf_exponent": "Zipf exponent",
