@@ -1,0 +1,30 @@
+\subsection{RQ3: Sensitivity to cutoff, examination decay, and regime shifts}
+\label{sec:member1-rq3}
+
+We evaluated three held-out simulator maps under static clear weather and
+under cycles through the same three regimes with 24 or 8 episodes per
+regime. A single frozen world model scored all runs. Each eight-episode
+query batch used only memories from completed batches and received 50
+rounds of PBM feedback. The gap is the deployed naive ranker's latent
+mean squared error minus that of a reference ranking based on marginal
+single-memory utility. The oracle reference beat empty context and
+seeded random retrieval in all 81 comparisons.
+
+At $k=8$, increasing the examination exponent from $0$ to $1.6$ widened
+the mean gap from $1.71$ to $2.49$ in static clear, $1.78$ to $2.66$ with
+24-episode shifts, and $1.78$ to $2.70$ with 8-episode shifts. The gap
+also widened at $k=3$. At $k=1$ it was constant across exponents, as rank
+one is always examined. At the same cutoff and exponent, the mean gaps
+for the two shifting schedules differed by at most $0.26$. With three
+maps and query-specific learning within each batch, this is a descriptive
+comparison of shift frequency. The experiment measures prediction error
+on recorded drives.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{../experiments/rq3/results/rq3_sensitivity.png}
+  \caption{Paired naive-minus-oracle latent error by examination exponent,
+  retrieval cutoff, and regime schedule. Error bars show one sample standard
+  deviation of paired gaps over three simulator seeds.}
+  \label{fig:rq3-sensitivity}
+\end{figure}

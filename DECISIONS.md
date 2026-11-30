@@ -1019,3 +1019,24 @@ table. Fix any mismatch before this entry is Accepted.
   of offline corpora and use a separate result for temporal adaptation.
 - Impact: RQ3 preview, validation protocol, and interpretation.
 - Commit: `c47d430` (renumbered from D-031 after Member 3's proposal in PR #20).
+
+### D-041: Chronological RQ3 benchmark and oracle checks
+- Date: 2026-11-30
+- By: Member 1
+- Status: Proposed
+- Context: D-040 requires comparable errors and a time-ordered treatment.
+- Decision: Train one model on a separate simulator map containing all
+  weather regimes and freeze it for all evaluation seeds and schedules.
+  Release memories only from completed eight-episode batches. In each
+  new batch sample two queries per episode, and run the shared feedback
+  loop on its queries with the memory pool frozen for that batch.
+  Query-specific learning starts fresh in each batch. Report the paired
+  latent-error gap, with empty-context and seeded-random controls and a
+  direct check of single-memory utility against the model scorer.
+- Alternatives: Pool every query and memory in advance, or fit a different
+  prediction model to each schedule. Both confound the comparison.
+- Impact: RQ3 measures within-batch feedback under chronological memory
+  availability. It cannot measure transfer of learned relevance to
+  unseen queries. The marginal oracle is a reference for multi-memory
+  rankings even if it scores worse than a control.
+- Commit: Recorded in Git by the D-041 commit message.

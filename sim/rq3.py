@@ -144,7 +144,10 @@ def main() -> None:
     if source == "real" and backend_spec.split(":", 1)[0].startswith(("stubs.", "sim.rq3_stub")):
         parser.error("a stub adapter cannot produce a real RQ3 run")
     simulator = SimulationConfig.from_json(config["simulation_config"])
-    rows = run_sweep(config, simulator, load_component(backend_spec), source)
+    backend = load_component(backend_spec)
+    if "backend_options" in config:
+        backend = backend(**config["backend_options"])
+    rows = run_sweep(config, simulator, backend, source)
     gaps = paired_gaps(rows)
     args.output_dir.mkdir(parents=True, exist_ok=True)
     prefix = "stub_" if source == "stub" else ""

@@ -9,9 +9,13 @@ From a main TeX file in `paper/`, use these inputs in the team's paper structure
 \section{Methods}
 \input{member1-simulator}
 % Insert the remaining methods and results sections here.
+\input{member1-rq3}
 ```
 
 Include `member1` in the shared bibliography list, or merge the entries from `member1.bib` into the team's bibliography. Use the bibliography style chosen for the paper. Quote any RQ results only once the experiment is run and verified with the team components.
+
+Place `member1-rq3` under Results. Its figure uses `graphicx` and assumes
+the main TeX file is in `paper/`.
 
 The related-work section prioritizes the methods and the closest comparisons for the four-page limit. The remaining proposal readings provide useful context for editing or answering poster questions.
 

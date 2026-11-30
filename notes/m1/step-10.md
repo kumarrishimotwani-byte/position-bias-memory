@@ -52,3 +52,12 @@ queries in time order (D-040). In
 the current loop every round includes queries from all phases. Use the
 oracle top-`k` ranking as a reference defined by marginal single-memory
 utility, since a set of memories can have interacting effects.
+
+**Chronological benchmark completed.** D-041 records the proposed
+protocol. One frozen model scores all schedules and each query batch sees
+only earlier episodes' memories. The completed 81-case run and oracle
+checks are in `experiments/rq3/results/`. A separate nine-case recheck
+reproduced all 18 method records exactly. The suite passed 248 tests with
+CPU PyTorch. The paper section reports the decay effect at cutoffs 3 and
+8 and the smaller descriptive schedule differences. Member 2's review
+is the remaining checkpoint.
