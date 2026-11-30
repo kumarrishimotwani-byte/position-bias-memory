@@ -1,0 +1,33 @@
+source: real
+backend: sim.rq3_online:ChronologicalBackend
+backend_options:
+  simulation_config: experiments/member1-simulator.json
+  model_config: experiments/rq1/worldmodel.yaml
+  training_seed: 2026
+  batch_episodes: 8
+  queries_per_episode: 2
+  cpu_threads: 2
+  loop_settings:
+    exposure_model: pbm
+    rule: mixed
+    n0: 2.0
+    weight: 1.0
+    mix: 0.5
+    explore_prob: 0.1
+    swap_prob: 0.1
+    alpha_scale: query
+simulation_config: experiments/member1-simulator.json
+seeds: [469, 470, 471]
+cutoffs: [1, 3, 8]
+examination_decays: [0.0, 0.8, 1.6]
+rounds: 50
+scenarios:
+  static_clear:
+    regimes: [clear]
+    regime_block_size: 24
+  recurring_shifts:
+    regimes: [clear, dust_storm, winter]
+    regime_block_size: 24
+  frequent_shifts:
+    regimes: [clear, dust_storm, winter]
+    regime_block_size: 8

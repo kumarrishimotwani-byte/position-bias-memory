@@ -987,3 +987,56 @@ table. Fix any mismatch before this entry is Accepted.
 - Alternatives: following run_loop's defaults (results would drift with
   every upstream change).
 - Impact: evaluation/closed_loop.py; experiments/rq4/*closed_loop.yaml.
+
+### D-012: RQ3 design and output provenance
+- Date: 2026-11-19
+- By: Member 1 and agent
+- Status: Accepted
+- Context: RQ3 needs an experiment grid now and a real integrated backend
+  before it can produce a research result.
+- Decision: Pair seeds across naive and oracle rankings, sweep cutoff,
+  examination decay, and regime schedule, and report the paired
+  prediction-error gap. Keep a separate, visibly labeled stub check.
+  The real run requires an explicit adapter and real provenance.
+- Alternatives: Change one factor at a time or use one run configuration for
+  both the test and integrated pathways.
+- Impact: Steps 9 to 11, including the RQ3 plot and paper results paragraph.
+- Commit: Recorded in Git by the D-012 commit message.
+
+### D-040: Validate the regime treatment before reporting RQ3
+- Date: 2026-11-28
+- By: Member 1 and agent
+- Status: Proposed
+- Context: Member 2's provisional oracle has weak regime separation and its
+  results vary across machines. The current loop pools phases and sees all
+  queries in every round.
+- Decision: Measure the observed regime signal using identical state and
+  action inputs before tuning the simulator. For the final RQ3 sweep, agree
+  on a reproducible model and a shared error scale. Release memories and
+  queries in chronological order if interpreting shift frequency as an
+  online treatment.
+- Alternatives: Treat the existing pooled implementation as a comparison
+  of offline corpora and use a separate result for temporal adaptation.
+- Impact: RQ3 preview, validation protocol, and interpretation.
+- Commit: `c47d430` (renumbered from D-031 after Member 3's proposal in PR #20).
+
+### D-041: Chronological RQ3 benchmark and oracle checks
+- Date: 2026-11-30
+- By: Member 1
+- Status: Proposed
+- Context: D-040 requires comparable errors and a time-ordered treatment.
+- Decision: Train one model on a separate simulator map containing all
+  weather regimes and freeze it for all evaluation seeds and schedules.
+  Release memories only from completed eight-episode batches. In each
+  new batch sample two queries per episode, and run the shared feedback
+  loop on its queries with the memory pool frozen for that batch.
+  Query-specific learning starts fresh in each batch. Report the paired
+  latent-error gap, with empty-context and seeded-random controls and a
+  direct check of single-memory utility against the model scorer.
+- Alternatives: Pool every query and memory in advance, or fit a different
+  prediction model to each schedule. Both confound the comparison.
+- Impact: RQ3 measures within-batch feedback under chronological memory
+  availability. It cannot measure transfer of learned relevance to
+  unseen queries. The marginal oracle is a reference for multi-memory
+  rankings even if it scores worse than a control.
+- Commit: Recorded in Git by the D-041 commit message.

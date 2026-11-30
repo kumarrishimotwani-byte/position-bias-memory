@@ -203,7 +203,7 @@ def make_animation(
 
 def render_demo(
     episode: Episode, *, sim_config: SimulationConfig | None = None, panels: Mapping[str, Panel] | None = None,
-    frame_data: FrameData | None = None, max_frames: int = 70, interval: int = 270,
+    frame_data: FrameData | None = None, max_frames: int = 70, interval: int = 270, replay_note: str = "",
 ) -> str:
     """Return a standalone HTML demo. In Colab, display with IPython.display.HTML."""
     if interval < 1:
@@ -222,6 +222,7 @@ def render_demo(
         frames=json.dumps(frames), first_frame=frames[0], last_frame=len(frames) - 1,
         timeline=json.dumps(timeline), steps=episode.length, interval=int(interval),
         episode_id=escape(str(episode.episode_id)), source=escape(poster.source_label),
+        replay_note=escape(replay_note),
     )
 
 
