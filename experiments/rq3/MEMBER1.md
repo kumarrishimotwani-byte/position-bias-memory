@@ -61,8 +61,8 @@ The feedback stub keeps a fixed top-`k` candidate set and the prediction
 stub sorts utility gains internally. Examination can change without
 changing the plotted prediction-error gap.
 
-To check the connection to Member 4's runner after it is available in your
-checkout, copy the stub config and set
+Member 4's adapter is on `main` through PR #7. To exercise its replay
+path, copy the stub config and set
 `backend: evaluation.rq3_adapter:rq3_backend` in the copy. Keep
 `source: stub` for that check. Member 2's checksummed seed-7 oracle in
 PR #24 belongs to a fixed corpus. The real sweep needs evidence that the

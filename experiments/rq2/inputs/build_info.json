@@ -1,0 +1,80 @@
+{
+  "config": "experiments/rq1/worldmodel_chosen.yaml",
+  "machine": "Windows-11-10.0.26300-SP0",
+  "python": "3.13.4",
+  "torch": "2.12.1+cpu",
+  "numpy": "2.5.2",
+  "torch_threads": 2,
+  "seeds": {
+    "10": {
+      "memories": 149,
+      "queries": 159,
+      "source": "real",
+      "queries_with_positive_utility": 156,
+      "queries_with_utility_above_0.02": 89
+    },
+    "11": {
+      "memories": 121,
+      "queries": 158,
+      "source": "real",
+      "queries_with_positive_utility": 119,
+      "queries_with_utility_above_0.02": 36
+    },
+    "12": {
+      "memories": 145,
+      "queries": 154,
+      "source": "real",
+      "queries_with_positive_utility": 138,
+      "queries_with_utility_above_0.02": 86
+    },
+    "13": {
+      "memories": 143,
+      "queries": 163,
+      "source": "real",
+      "queries_with_positive_utility": 161,
+      "queries_with_utility_above_0.02": 136
+    },
+    "14": {
+      "memories": 163,
+      "queries": 163,
+      "source": "real",
+      "queries_with_positive_utility": 121,
+      "queries_with_utility_above_0.02": 11
+    },
+    "15": {
+      "memories": 121,
+      "queries": 145,
+      "source": "real",
+      "queries_with_positive_utility": 138,
+      "queries_with_utility_above_0.02": 82
+    },
+    "16": {
+      "memories": 140,
+      "queries": 154,
+      "source": "real",
+      "queries_with_positive_utility": 142,
+      "queries_with_utility_above_0.02": 48
+    },
+    "17": {
+      "memories": 146,
+      "queries": 169,
+      "source": "real",
+      "queries_with_positive_utility": 154,
+      "queries_with_utility_above_0.02": 63
+    },
+    "18": {
+      "memories": 120,
+      "queries": 158,
+      "source": "real",
+      "queries_with_positive_utility": 150,
+      "queries_with_utility_above_0.02": 109
+    },
+    "19": {
+      "memories": 148,
+      "queries": 162,
+      "source": "real",
+      "queries_with_positive_utility": 136,
+      "queries_with_utility_above_0.02": 83
+    }
+  }
+}

@@ -18,10 +18,14 @@ with the real configuration.
 records each. Running it twice produced byte-identical per-run and summary
 CSVs. The plot is labeled as stub output.
 
-The same grid also ran through Member 4's `evaluation.rq3_adapter:rq3_backend`
-in a combined checkout. Both CSVs matched across two runs and all 162
-records were marked as stub data. The real adapter review still needs to
-resolve how rover episodes and input provenance are enforced.
+After PR #7 merged, both the Member 1 stub and Member 4 adapter replay
+reproduced their own per-run and summary CSVs byte for byte across two
+runs. Each produced 162 stub records and 27 summary rows. A separate
+smoke check used the shared retrieval loop and BM25 with synthetic
+memories, oracle, and prediction errors. It produced 12 stub records
+across all three schedules using seed 7, cutoffs 1 and 5, uniform
+examination, and two feedback rounds. These runs verify the integration
+path. The real sweep still needs the D-040 validation below.
 
 **Decisions.** D-012 records the sweep and the provenance check.
 
